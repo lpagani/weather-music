@@ -6,7 +6,9 @@ drawn skyline reacts to every note.
 
 ## Run it
 
-Open `index.html` in a browser and press **Play**. There is nothing to install.
+Open <https://lpagani.github.io/weather-music/> and press **Play**.
+
+To run your own copy, open `index.html` in a browser. There is nothing to install.
 
 ## Status
 
