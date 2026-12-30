@@ -23,7 +23,7 @@ function build(){
  N.lp=ac.createBiquadFilter();N.lp.type='lowpass';N.lp.Q.value=.6;N.lp.connect(N.pad);
  const nb=ac.createBuffer(1,sr*6,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=R()*2-1;
  const noise=(type,f,q,to)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=gain(0,to);s.buffer=nb;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;s.connect(b);b.connect(g);s.start(0,R()*5);return{b,g}};
- N.alp=ac.createBiquadFilter();N.alp.type='lowpass';N.alp.Q.value=.8;N.alp.connect(N.arp);
+ N.alp=ac.createBiquadFilter();N.alp.type='lowpass';N.alp.frequency.value=3700;N.alp.Q.value=.8;N.alp.connect(N.arp);
  N.gust=noise('bandpass',350,1.4,N.wind);N.hiss=noise('highpass',5200,.5,N.rain);
  apply();
 }
@@ -44,7 +44,7 @@ function bell(f,t,vol,dec,to,pan,fall){
  const o=voice('sine',f,1,g,t,t+dec+.1);if(fall)o.frequency.exponentialRampToValueAtTime(f*.82,t+dec);
  if(dec>1){const h=gain(0,g);h.gain.setValueAtTime(.35,t);h.gain.exponentialRampToValueAtTime(.001,t+.35);voice('sine',f*3,1,h,t,t+.4)}
 }
-// One arp note. Its shared filter opens as the sky clears. The sawtooth gives it an edge that the chords don't cover.
+// One arp note. The sawtooth gives it an edge and the shared filter keeps it mellow.
 function pluck(f,t,vol,dec,pan){
  const p=ac.createStereoPanner?ac.createStereoPanner():gain(1);if(p.pan)p.pan.value=pan;p.connect(N.alp);
  const g=gain(0,p);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dec);
@@ -76,15 +76,15 @@ function tick(){
  while(next.a<ahead){
   const c=played.findLast(p=>p.t<=next.a);
   if(S.c===null||!c){next.a+=.25;continue}  // no cloud reading, no arp
-  // Warm chords are brighter and fuller, so the arp plays louder and brighter over them.
+  // Pace and timbre never change. Cloud narrows the range towards the middle. Warmth and wind make the other layers fuller, so the arp gets louder.
   if(c!==arpChord){arpChord=c;climb=0}
-  const k=S.c/100,warm=(S.t+20)/50,n=c.f.length,i=climb++%(2*n-2),j=i<n?i:2*n-2-i;  // up to the top and back down
-  if(!i||R()>mix(.08,.3,k)){
-   const pan=(i%2?1:-1)*mix(.45,.2,k);
-   pluck(c.f[j],next.a,Math.min(.55,mix(.26,.5,k)*mix(.7,1.7,warm))*(i?.75+R()*.25:1)*(.7+.3*Math.sin(next.a*.23)),mix(.7,1.5,k),pan);
+  const n=c.f.length,span=Math.max(4,Math.round(n*mix(1,.5,S.c/100))),low=Math.round((n-span)/2),i=climb++%(2*span-2),j=low+(i<span?i:2*span-2-i);  // up to the top and back down
+  if(!i||R()>.08){
+   const pan=(i%2?1:-1)*.45,vol=Math.min(.38,mix(.16,.6,(S.t+20)/50)+.2*S.w/25);
+   pluck(c.f[j],next.a,vol*(i?.75+R()*.25:1)*(.7+.3*Math.sin(next.a*.23)),.7,pan);
    if(S.arp)events.push({t:next.a,k:'arp',x:.5+pan*.48,y:1-j/(n-1)});
   }
-  next.a+=mix(.27,.8,k);
+  next.a+=.27;
  }
  const gust=.55+.45*swell(now);
  glide(N.gust.g.gain,(S.w/25)**1.4*.32*gust,.8);glide(N.gust.b.frequency,mix(220,900,S.w/25)*(.7+gust*.6),.9);
@@ -94,7 +94,6 @@ function apply(){
  if(!ac)return;
  for(const k of ['pad','wind','rain','arp'])glide(N[k].gain,S[k]?1:0,.25);
  glide(N.hiss.g.gain,S.t<1?S.r*.0012:S.r*.006,.6);
- if(S.c!==null)glide(N.alp.frequency,mix(3600,2100,S.c/100)*mix(1,1.6,(S.t+20)/50),.6);
  if(on)glide(N.out.gain,(S.v/100)**1.6*1.3,.15);
 }
 // Starts or stops the sound. Throws if the browser blocks it.

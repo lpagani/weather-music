@@ -70,18 +70,19 @@ pulls the walk upwards and raises the volume. A lull does the opposite.
 Droplets at random intervals, more often in heavier rain. Below 1 °C they become
 longer, softer bells and the picture shows snow.
 
-## Arp (clouds)
+## Arp (cloud cover)
 
 An experiment. It climbs and descends the notes of the chord that is playing,
-over two octaves, and starts again from the bottom at each new chord. Clear sky
-makes it quick and bright. Cloud makes it slower, more muffled and sparser, with
-longer notes. Warm chords are fuller and brighter, so the arp gets louder and
-brighter with temperature to stay audible over them, up to a limit that keeps the peak down. `played` keeps the latest chords with their start times, so the
-arp keeps to the chord that is sounding.
+and starts again from its lowest note at each new chord. Its pace (a note every
+0.27 s) and its timbre never change. Clear sky lets it climb two octaves. Cloud
+narrows the range from both ends, to about one octave under full cloud. Warm chords and wind make the
+other layers fuller, so the arp gets louder with both to stay audible, up to a
+limit that keeps the peak down. `played` keeps the latest chords with their
+start times, so the arp keeps to the chord that is sounding.
 
 Without a cloud reading the arp rests and the control says "No reading". That
 happens with the snapshot, or when Open-Meteo leaves the value out. Moving the
-Clouds slider starts it.
+"Cloud cover" slider starts it.
 
 ## Picture
 
