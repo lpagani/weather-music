@@ -5,6 +5,7 @@
 | `index.html` | the page and its styles, shared helpers, cities, state, weather and controls |
 | `sound.js` | everything you hear, as `Sound` |
 | `visualization.js` | everything drawn on the canvas, as `Visualization` |
+| `expert.js` | the temporary Expert panel, with its own styles |
 
 They are plain scripts, not modules, so the page also works when `index.html` is
 opened straight from a folder. The first script in `index.html` must run before
@@ -20,6 +21,20 @@ city's weather, and `S.found` holds the cities added by search.
 Play, the city, the map and the volume are always visible. The weather sliders,
 the layer switches and the seasons are in "Advanced", a `details` element that
 is closed when the page loads. Closing it doesn't change what plays.
+
+## Voices and the Expert panel
+
+`V` in `sound.js` holds the settings of the eight voices: bass, chords, melody
+bells, arp, raindrops, snow bells, wind noise and rain hiss. Each voice has its
+own filter, fader and reverb send. Where the weather drives a value, the setting
+multiplies it, so the weather still has its effect. A final stage leaves
+everything below 0.85 as it is and rounds off louder peaks to stay below 0.9.
+
+The Expert panel is temporary. It is for tuning `V` by ear, and is closed when
+the page loads. It keeps changed settings in the browser's `localStorage`, and
+"Copy settings" writes them as text. "Solo" isn't a setting and isn't kept. To
+make settings permanent, put them in `V`. To remove the panel, delete
+`expert.js` and its line in `index.html`, then `solo` in `sound.js`.
 
 ## Weather
 
