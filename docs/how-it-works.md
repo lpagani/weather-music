@@ -15,6 +15,12 @@ State lives in `S` in `index.html`: city, temperature `t` (°C), wind `w` (m/s),
 rain `r` (mm/h), volume and the layer switches. `S.follow` is true while the sliders track the
 city's weather, and `S.found` holds the cities added by search.
 
+## Controls
+
+Play, the city, the map and the volume are always visible. The weather sliders,
+the layer switches and the seasons are in "Advanced", a `details` element that
+is closed when the page loads. Closing it doesn't change what plays.
+
 ## Weather
 
 Picking a city calls `load`, which asks Open-Meteo for its current temperature,
@@ -25,6 +31,8 @@ so it is scaled to mm/h. `home` rounds and clamps the values to the sliders, and
 - The sliders stay where they are until the weather arrives.
 - Moving a slider or choosing a season stops the tracking. "Live weather"
   starts it again.
+- While the weather is set by hand, a line under the city says that it isn't live,
+  with a button that goes back. It shows even when "Advanced" is closed.
 - The chosen city reloads every 15 minutes. A change can be heard if the
   sliders are tracking it.
 - Weather older than 75 minutes is no longer called live.
