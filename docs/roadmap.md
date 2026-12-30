@@ -18,5 +18,4 @@
 
 ## Later ideas
 
-- Let a Home Assistant installation play the music from its own sensors. This
-  must run at home, not in the public page.
+- Add an arp sound, as an experiment. It could be controlled by another weather parameter
