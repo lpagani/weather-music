@@ -19,7 +19,7 @@ function build(){
  const sr=ac.sampleRate,ir=ac.createBuffer(2,sr*5,sr);
  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<d.length;i++){const k=i/d.length;lp+=(R()*2-1-lp)*mix(.6,.08,k);d[i]=lp*(1-k)**3}}
  const cv=ac.createConvolver();cv.buffer=ir;cv.connect(gain(.9,N.out));
- for(const [k,dry,wet] of [['pad',.8,.5],['wind',.7,.7],['rain',.6,.8],['arp',.55,.6]]){N[k]=gain(1);N[k].connect(gain(dry,N.out));N[k].connect(gain(wet,cv))}
+ for(const [k,dry,wet] of [['pad',.8,.5],['wind',.7,.7],['rain',.6,.8],['arp',.275,.3]]){N[k]=gain(1);N[k].connect(gain(dry,N.out));N[k].connect(gain(wet,cv))}
  N.lp=ac.createBiquadFilter();N.lp.type='lowpass';N.lp.Q.value=.6;N.lp.connect(N.pad);
  const nb=ac.createBuffer(1,sr*6,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=R()*2-1;
  const noise=(type,f,q,to)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=gain(0,to);s.buffer=nb;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;s.connect(b);b.connect(g);s.start(0,R()*5);return{b,g}};
