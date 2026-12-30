@@ -72,6 +72,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:#ff9d84;cursor:po
 <div><b id="tOut"></b><label class="on"><input type="checkbox" id="padOn" checked>Temperature</label><input type="range" id="temp" min="-20" max="30" step="1" aria-label="Temperature in Celsius"><small>Sets the harmony: cold is bare, warm is bright</small></div>
 <div><b id="wOut"></b><label class="on"><input type="checkbox" id="windOn" checked>Wind</label><input type="range" id="wind" min="0" max="25" step="1" aria-label="Wind in metres per second"><small>Sets the melody's pace and the gusts</small><label class="on"><input type="checkbox" id="gustOn" checked>Gusts play the melody</label></div>
 <div><b id="rOut"></b><label class="on"><input type="checkbox" id="rainOn" checked>Rain</label><input type="range" id="rain" min="0" max="8" step="0.5" aria-label="Rain in millimetres per hour"><small>Adds droplets, or snow bells below 1°</small></div>
+<div><b id="cOut"></b><label class="on"><input type="checkbox" id="arpOn" checked>Clouds</label><input type="range" id="cloud" min="0" max="100" step="5" aria-label="Cloud cover in percent"><small>Sets the arp: quick and bright in clear sky, slow and soft under cloud</small></div>
 <div><b id="vOut"></b><label class="on" for="vol">Volume</label><input type="range" id="vol" min="0" max="100" step="1"><small>Headphones suit the low notes</small></div>
 </div>
 </div>
@@ -84,7 +85,7 @@ const $=i=>document.getElementById(i), R=Math.random, mix=(a,b,k)=>a+(b-a)*k, cl
 // The weather here is a snapshot from the morning of 30 December 2026, used only when live weather can't be loaded.
 // Cities found by search also have an id and a region, and no snapshot.
 const CITIES=[['Helsinki',60.2,24.9,3,9,0,0,1],['Lisbon',38.7,-9.1,10,6,0,-3,-1],['Nairobi',-1.3,36.8,25,8,0,3,1],['New York',40.7,-74,3,11,.5,-4,-1],['Reykjavík',64.1,-21.9,1,9,0,-2,-1],['Sydney',-33.9,151.2,23,12,0,1,-1],['Tokyo',35.7,139.7,8,4,0,5,-1],['Tromsø',69.6,19,-1,4,0,2,1]];
-const S={city:'Helsinki',t:3,w:9,r:0,v:70,pad:true,wind:true,rain:true,gust:true,follow:true,found:[]};  // follow: the sliders track the city's weather
+const S={city:'Helsinki',t:3,w:9,r:0,c:null,v:70,pad:true,wind:true,rain:true,arp:true,gust:true,follow:true,found:[]};  // c: cloud cover in %, null without a reading; follow: the sliders track the city's weather
 const id=c=>c[8]||c[0], places=()=>[...CITIES,...S.found], city=()=>places().find(c=>id(c)===S.city)||CITIES[0];
 </script>
 <script src="sound.js"></script>
@@ -92,7 +93,7 @@ const id=c=>c[8]||c[0], places=()=>[...CITIES,...S.found], city=()=>places().fin
 <script>
 {
 /* ---------- weather ---------- */
-const WX={},REFRESH=15*60e3,FRESH=75*60e3;  // WX: per city id, {t,w,r: exact values, at: ms, tz, tried: ms, state}
+const WX={},REFRESH=15*60e3,FRESH=75*60e3;  // WX: per city id, {t,w,r,c: exact values, at: ms, tz, tried: ms, state}
 async function getJSON(url){
  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),8000);
  try{const a=await fetch(url,{signal:stop.signal,cache:'no-store'});if(!a.ok)throw Error('HTTP '+a.status);return await a.json()}finally{clearTimeout(timer)}
@@ -101,11 +102,11 @@ async function load(c){
  const k=id(c),q=WX[k]=WX[k]||{};if(q.state==='loading')return;
  q.state='loading';q.tried=Date.now();show();
  try{
-  const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${c[1]}&longitude=${c[2]}&current=temperature_2m,wind_gusts_10m,precipitation&wind_speed_unit=ms&timeformat=unixtime&timezone=auto`),n=j.current;
+  const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${c[1]}&longitude=${c[2]}&current=temperature_2m,wind_gusts_10m,precipitation,cloud_cover&wind_speed_unit=ms&timeformat=unixtime&timezone=auto`),n=j.current;
   // Precipitation is a sum over the last `interval` seconds, so scale it to an hour.
   const v={t:n.temperature_2m,w:n.wind_gusts_10m,r:n.precipitation*3600/n.interval,at:n.time*1000};
   if(n.precipitation===null||!Object.values(v).every(Number.isFinite))throw Error('Incomplete weather');
-  Object.assign(q,v,{tz:j.timezone,state:'ok'});
+  Object.assign(q,v,{c:Number.isFinite(n.cloud_cover)?n.cloud_cover:null,tz:j.timezone,state:'ok'});
  }catch(e){q.state='failed'}
  if(S.city===k&&S.follow)follow();
  show();
@@ -114,15 +115,15 @@ const fresh=q=>Date.now()-q.at<FRESH;
 // The city's weather as slider values: loaded weather first, then the snapshot, else nothing.
 function home(c){
  const q=WX[id(c)];
- if(q&&q.at)return[fresh(q)?'Live weather':'Last loaded weather',clamp(Math.round(q.t),-20,30)||0,clamp(Math.round(q.w),0,25),q.r>0?clamp(Math.round(q.r*2)/2,.5,8):0];
- return q&&q.state==='failed'&&c[3]!==null?['Saved weather',c[3],c[4],c[5]]:null;
+ if(q&&q.at)return[fresh(q)?'Live weather':'Last loaded weather',clamp(Math.round(q.t),-20,30)||0,clamp(Math.round(q.w),0,25),q.r>0?clamp(Math.round(q.r*2)/2,.5,8):0,q.c===null?null:clamp(Math.round(q.c/5)*5,0,100)];
+ return q&&q.state==='failed'&&c[3]!==null?['Saved weather',c[3],c[4],c[5],null]:null;  // the snapshot has no cloud cover
 }
-function follow(){S.follow=true;const h=home(city());if(h)[,S.t,S.w,S.r]=h}
+function follow(){S.follow=true;const h=home(city());if(h)[,S.t,S.w,S.r,S.c]=h}
 function report(c){
  const q=WX[id(c)]||{};
  if(q.at){
   const old=!fresh(q),at=new Intl.DateTimeFormat('en-GB',{timeZone:q.tz,hour:'2-digit',minute:'2-digit',...(old?{day:'numeric',month:'long'}:{})}).format(q.at);
-  return `${old?'Not live. The last weather loaded is from':'Live weather at'} ${at} local time: ${String(Math.round(q.t)||0).replace('-','−')}°, gusts ${Math.round(q.w)} m/s, ${q.r>0?+q.r.toFixed(1)+' mm/h':'dry'}.`;
+  return `${old?'Not live. The last weather loaded is from':'Live weather at'} ${at} local time: ${String(Math.round(q.t)||0).replace('-','−')}°, gusts ${Math.round(q.w)} m/s, ${q.r>0?+q.r.toFixed(1)+' mm/h':'dry'}, ${q.c===null?'no cloud reading':Math.round(q.c)+'% cloud'}.`;
  }
  if(q.state!=='failed')return `Loading live weather for ${c[0]}…`;
  if(c[3]===null)return `Live weather for ${c[0]} couldn't be loaded. The sliders stay where they are.`;
@@ -133,12 +134,12 @@ setInterval(()=>{const q=WX[S.city];if(q&&Date.now()-q.tried>=REFRESH)load(city(
 /* ---------- controls ---------- */
 const esc=v=>String(v).replace(/[&<>"]/g,m=>`&#${m.charCodeAt(0)};`), say=(i,v)=>{if($(i).textContent!==v)$(i).textContent=v};
 const KEYS=['D','E♭','E','F','F♯','G','A♭','A','B♭','B','C','C♯'];
-const PRE=[['Live weather',0,0,0],['January freeze',-18,2,0],['First snow',-1,4,2.5],['Autumn storm',7,21,6.5],['Midsummer night',19,2,0]];
+const PRE=[['Live weather',0,0,0],['January freeze',-18,2,0,0],['First snow',-1,4,2.5,90],['Autumn storm',7,21,6.5,100],['Midsummer night',19,2,0,15]];
 let last,lastKey;
 function show(){
- $('temp').value=S.t;$('wind').value=S.w;$('rain').value=S.r;$('vol').value=S.v;
- $('padOn').checked=S.pad;$('windOn').checked=S.wind;$('rainOn').checked=S.rain;$('gustOn').checked=S.gust;
- $('tOut').textContent=String(S.t).replace('-','−')+'°';$('wOut').textContent=S.w+' m/s';$('rOut').textContent=S.r?S.r+' mm/h':'Dry';$('vOut').textContent=S.v+'%';
+ $('temp').value=S.t;$('wind').value=S.w;$('rain').value=S.r;$('cloud').value=S.c??50;$('vol').value=S.v;
+ $('padOn').checked=S.pad;$('windOn').checked=S.wind;$('rainOn').checked=S.rain;$('gustOn').checked=S.gust;$('arpOn').checked=S.arp;
+ $('tOut').textContent=String(S.t).replace('-','−')+'°';$('wOut').textContent=S.w+' m/s';$('rOut').textContent=S.r?S.r+' mm/h':'Dry';$('cOut').textContent=S.c===null?'No reading':S.c+'%';$('cloud').setAttribute('aria-valuetext',$('cOut').textContent);$('vOut').textContent=S.v+'%';
  const m=Sound.mood(),c=city(),h=home(c),q=WX[id(c)]||{};PRE[0]=h||['Live weather'];
  $('city').value=id(c);$('head').textContent=c[0]+' weather music';
  $('fc').textContent=`Key of ${KEYS[(c[6]+12)%12]}. Pick a city on the map or in the list.`;
@@ -148,13 +149,13 @@ function show(){
  $('mood').textContent=Sound.on?`${m.name}, with ${w} and ${r}.`:'Press play, then change the weather.';
  if(last&&(last!==m||lastKey!==c[6]))Sound.hurry();last=m;lastKey=c[6];
  const held=$('presets').contains(document.activeElement)&&document.activeElement.id;
- $('presets').innerHTML=PRE.map((p,i)=>`<button ${i||h?'':'disabled '}data-i="${i}" id="p${i}" aria-pressed="${p[1]===S.t&&p[2]===S.w&&p[3]===S.r}">${p[0]}</button>`).join('');
+ $('presets').innerHTML=PRE.map((p,i)=>`<button ${i||h?'':'disabled '}data-i="${i}" id="p${i}" aria-pressed="${p[1]===S.t&&p[2]===S.w&&p[3]===S.r&&p[4]===S.c}">${p[0]}</button>`).join('');
  if(held)$(held).focus();
  Sound.apply();
 }
-for(const [id,k] of [['temp','t'],['wind','w'],['rain','r'],['vol','v']])$(id).addEventListener('input',e=>{S[k]=+e.target.value;if(k!=='v')S.follow=false;show()});
-for(const [id,k] of [['padOn','pad'],['windOn','wind'],['rainOn','rain'],['gustOn','gust']])$(id).addEventListener('change',e=>{S[k]=e.target.checked;show()});
-$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[b.dataset.i];if(p===PRE[0])follow();else{S.follow=false;[,S.t,S.w,S.r]=p}show();$(b.id).focus()});
+for(const [id,k] of [['temp','t'],['wind','w'],['rain','r'],['cloud','c'],['vol','v']])$(id).addEventListener('input',e=>{S[k]=+e.target.value;if(k!=='v')S.follow=false;show()});
+for(const [id,k] of [['padOn','pad'],['windOn','wind'],['rainOn','rain'],['gustOn','gust'],['arpOn','arp']])$(id).addEventListener('change',e=>{S[k]=e.target.checked;show()});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[b.dataset.i];if(p===PRE[0])follow();else{S.follow=false;[,S.t,S.w,S.r,S.c]=p}show();$(b.id).focus()});
 function pick(k){S.city=k;follow();const q=WX[k];if(!q||!q.at||Date.now()-q.tried>=REFRESH)load(city());else show()}
 function list(){$('city').innerHTML=places().map(c=>`<option value="${esc(id(c))}">${esc(c[0]+(c[9]?', '+c[9]:''))}</option>`).join('')}
 $('city').addEventListener('change',e=>pick(e.target.value));
