@@ -1,7 +1,28 @@
 # How it works
 
 State lives in `S` in `index.html`: city, temperature `t` (°C), wind `w` (m/s),
-rain `r` (mm/h), volume and the layer switches.
+rain `r` (mm/h), volume and the layer switches. `S.follow` is true while the sliders track the
+city's weather, and `S.found` holds the cities added by search.
+
+## Weather
+
+Picking a city calls `load`, which asks Open-Meteo for its current temperature,
+wind gusts and precipitation. Precipitation covers the last `interval` seconds,
+so it is scaled to mm/h. `home` rounds and clamps the values to the sliders, and
+`report` writes the line that shows the exact values and their local time.
+
+- The sliders stay where they are until the weather arrives.
+- Moving a slider or choosing a season stops the tracking. "Live weather"
+  starts it again.
+- The chosen city reloads every 15 minutes. A change can be heard if the
+  sliders are tracking it.
+- Weather older than 75 minutes is no longer called live.
+- If loading fails, the eight cities use the snapshot in `CITIES`, and the page
+  says that it isn't live. A searched city has no snapshot, so the sliders stay.
+
+Search uses Open-Meteo's geocoding API. `keyOf` turns a new city's coordinates
+into a key, so the same place always has the same one. Added cities last until
+the page is reloaded.
 
 ## Harmony (temperature)
 
@@ -34,4 +55,5 @@ longer, softer bells and the picture shows snow.
 
 `draw` repaints the canvas from back to front. Melody notes make pink rings:
 left to right is stereo position, and further away is higher pitch. White rings
-are droplets at random positions. `MARK` holds one landmark function per city.
+are droplets at random positions. `MARK` holds one landmark function per
+city, and `plain` draws a neutral skyline for all others.

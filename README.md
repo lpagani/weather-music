@@ -10,11 +10,16 @@ Open `index.html` in a browser and press **Play**. There is nothing to install.
 
 ## Status
 
-Prototype. The weather for its eight cities is a snapshot from the morning of
-30 December 2026. Live weather is the first item in
-[the roadmap](docs/roadmap.md).
+Prototype. It plays live weather for eight cities and for any other city you
+search for. If live weather can't be loaded, the eight cities fall back to a
+snapshot from the morning of 30 December 2026, and the page says so. What comes
+next is in [the roadmap](docs/roadmap.md).
 
 ## Credits
 
+- Weather: [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0. Its free API is
+  for non-commercial use.
+- City search: Open-Meteo, with location data from
+  [GeoNames](https://www.geonames.org/)
 - Coastlines: Natural Earth (public domain), through the `world-atlas` package
 - Tokyo snapshot: 気象データ提供：株式会社ウェザーニューズ

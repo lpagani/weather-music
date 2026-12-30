@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Weather music</title>
-<meta name="claude:search" content="A generative ambient music toy that turns city weather into sound. Pick one of eight cities on a world map or from a list, press play, then move temperature, wind and rain sliders to change the harmony, melody and texture. A drawn waterfront skyline for each city reacts to every note. Also: weather synth, soundscape, sonification.">
+<meta name="claude:search" content="A generative ambient music toy that turns city weather into sound. Pick a city on a world map or search for any other, press play, then move temperature, wind and rain sliders to change the harmony, melody and texture. A drawn waterfront skyline for each city reacts to every note. Also: weather synth, soundscape, sonification.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -37,6 +37,16 @@ h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:500}
 select{flex:1;font:inherit;font-size:18px;color:inherit;background:#17343c;border:1px solid #4d6a70;border-radius:10px;height:46px;padding:0 12px;cursor:pointer}
 #map{display:block;width:100%;margin:10px 0 6px;cursor:pointer}
 #map text{font-size:22px;fill:#d5e2e3}#map .sel text{fill:#ffb8a4;font-weight:600}
+.find{display:flex;gap:12px;margin-top:10px}
+.find input{flex:1;font-size:18px;background:#17343c;border:1px solid #4d6a70;border-radius:10px;height:46px;padding:0 12px}
+.find input::placeholder{color:#b5c9cc}
+.find button,#found button,#retry{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #4d6a70;background:none;cursor:pointer}
+.find button:hover,#found button:hover,#retry:hover{border-color:#fff}
+#found{display:grid;gap:6px;margin-top:8px}#found:empty{display:none}
+#found button{text-align:left;padding:8px 12px}
+.note{margin:8px 0 0;font-size:15px;color:#d5e2e3}.note:empty{display:none}
+#retry{margin-top:8px}
+a{color:inherit}
 .pre{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .pre button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #4d6a70;background:none;cursor:pointer}
 .pre button:hover{border-color:#fff}
@@ -52,6 +62,9 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:#ff9d84;cursor:po
 <section class="panel" aria-label="Weather controls">
 <div class="cols"><div>
 <label class="pick" for="city">City <select id="city"></select></label>
+<form class="find" id="find" role="search"><input type="search" id="q" aria-label="Find another city" placeholder="Find another city" autocomplete="off" enterkeyhint="search" maxlength="80"><button>Search</button></form>
+<p class="note" id="foundNote" role="status"></p><div id="found"></div>
+<p class="note" id="wx" role="status"></p><button id="retry" type="button" hidden>Try again</button>
 <svg id="map" viewBox="0 0 580 268" aria-hidden="true"><path fill="#24474f" d="M401,267l-4,1 0,-2 1,0 0,-1 1,1 2,0 0,1zM551,250l2,0 1,0 1,0 2,0 0,2 -1,1 0,1 -1,0 -1,1 -1,0 -1,0 -1,-2 0,-1 -2,-2 0,-1 2,1zM-100,201zM619,202l-2,0 0,-1 1,0 1,0zM-100,200l0,1zM360,195l0,3 1,0 0,1 -1,1 0,-1 -1,0 1,2 0,1 -1,0 0,2 -1,2 -1,3 -1,4 -1,3 -1,2 -1,0 -2,1 -1,0 -2,-1 0,-1 -1,-2 0,-1 0,-2 0,-1 1,-1 1,-2 0,-1 -1,-1 0,-1 0,-2 1,-1 0,-2 1,0 1,0 1,0 1,0 1,-2 1,-1 1,-1 0,-1 1,1 1,-2 0,-1 0,-1 1,1 1,1 0,1zM547,196l1,1 1,-1 1,1 1,1 0,1 0,2 0,1 1,0 0,2 0,1 1,1 2,1 1,1 2,1 -1,0 2,2 0,2 1,-1 1,1 1,2 1,1 1,1 2,2 0,1 0,1 0,2 1,1 0,2 0,1 -1,2 0,1 0,1 -1,2 -2,1 0,2 -1,1 -1,1 0,1 -1,2 0,1 0,1 -1,1 -2,0 -2,0 -1,1 -1,1 -2,-1 -1,0 0,-1 -1,0 -2,2 -2,-1 -1,0 -1,0 -2,-1 -1,-1 0,-2 -1,-1 -1,-1 -2,0 1,-1 -1,-1 -1,1 -1,1 1,-2 0,-1 1,-1 0,-1 -2,2 -1,0 -1,2 -2,-1 0,-1 -1,-2 -1,0 1,-1 -3,-1 -1,0 -2,-1 -4,0 -3,1 -2,1 -2,-1 -2,1 -2,1 0,1 -1,1 -1,0 -2,0 -1,0 -2,0 -1,0 -1,1 -1,0 -1,0 -1,1 -1,0 -2,0 -2,-1 -1,-1 0,-1 1,0 0,-1 1,-2 -1,-1 -1,-2 0,-1 0,-1 -1,-1 0,-1 -1,-1 0,-1 -1,-2 0,-1 1,1 -1,-2 1,1 0,1 0,-1 -1,-2 0,-1 0,-1 0,-1 1,-1 -1,-1 1,-1 0,1 1,-1 2,-1 1,-1 1,-1 1,0 1,0 1,0 2,0 0,-1 1,0 1,0 2,-1 1,-1 0,-1 1,-1 1,0 0,-1 1,-2 1,2 1,-1 -1,-1 1,-1 1,1 0,-2 1,-1 0,-1 1,0 0,-1 1,1 0,-1 1,0 1,0 2,1 1,1 1,0 1,0 0,-1 1,-2 1,0 -1,-1 1,-1 1,-1 1,1 2,-1 0,-1 -1,0 1,-1 1,1 1,1 2,0 2,0 1,0 1,0 1,1 -1,1 0,1 -1,0 0,1 -1,1 0,1 2,1 1,1 1,0 2,2 1,0 1,1 1,0 2,0 0,-1 1,-1 0,-1 0,-2 0,-1 0,-2 0,-1 1,-1 -1,0 1,-1 0,-1 0,-1 1,-1 1,1 0,2 0,1 1,1 0,1 0,1zM501,188l0,1 -3,-2 2,0 1,0 1,1 -1,0zM582,188l-1,0 -1,0 -1,-1 0,-1 2,1 1,1zM509,188l-2,1 0,-1 1,-1 2,-1 0,-1 2,0 1,0 1,0 1,0 -1,0 -2,1 -2,1 -1,1zM496,184l1,1 1,0 -2,1 -1,0 -2,0 1,-1 1,0 1,-1zM506,184l0,1 -3,1 -3,0 0,-1 1,-1 2,1 1,0 2,-1zM580,185l-2,-1 -1,0 -1,-1 1,0 1,0 1,1 1,1zM575,183l-1,-1 -1,0 0,-1 1,1 1,1zM477,182l4,0 1,-1 3,1 1,1 3,1 2,1 -2,1 -2,-1 -2,0 -2,0 -2,-1 -2,-1 -2,0 0,1 -4,-1 0,-1 -2,0 1,-2 3,0 1,1 1,0 0,1zM529,180l-1,2 0,-2 1,0 0,-1 0,1zM572,182l-1,0 -1,-1 -1,-1 0,-2 1,1 1,1 1,1 0,1zM564,179l-1,0 0,1 -1,0 -2,1 -1,0 -1,-1 -1,-1 2,0 1,0 0,-1 0,1 2,0 0,-1 1,0 0,-2 1,0 1,1 0,1 -1,1zM514,175l0,1 -2,-1 0,-1 2,0 0,1zM521,174l1,2 -2,-1 -2,0 -1,0 -1,0 0,-1 3,0 2,0zM566,177l0,1 -1,-2 -1,-1 -1,-1 -2,-1 1,0 1,1 1,0 1,1 1,1 0,1zM528,170l1,4 2,1 2,-2 2,-2 2,0 1,1 2,1 2,0 3,2 4,1 2,1 1,1 0,1 3,1 1,1 -2,0 0,2 2,1 1,2 2,0 0,1 1,0 -1,1 3,1 -1,0 -1,0 -2,0 -2,-1 -2,-1 -1,-1 -1,-2 -3,-1 -1,1 -1,0 0,2 -2,1 -1,-1 -2,0 -2,-1 -2,-1 0,1 -3,0 1,-2 1,0 0,-3 -1,-1 -4,-2 -2,0 -3,-2 0,1 -1,0 0,-1 -2,-1 2,-1 2,0 -1,-1 -3,0 0,-1 -2,0 -1,-1 3,-1 1,0 3,1zM510,165l-1,2 -2,1 -2,-1 -3,0 -2,1 0,1 2,2 1,-1 4,-1 0,1 -1,0 -1,1 -2,1 2,2 0,1 1,2 0,2 -1,0 -1,0 1,-2 -2,1 0,-1 0,-1 -1,-1 0,-2 -1,1 0,2 0,3 -1,0 -1,0 0,-2 0,-2 -1,0 0,-1 0,-2 1,-1 1,-3 0,-1 2,-2 1,1 3,0 2,0 2,-1zM517,166l0,1 -1,0 0,2 1,1 -1,0 -1,-1 0,-3 0,-2 1,0 0,1 1,0 0,1zM472,180l-3,0 -1,-2 -3,-2 -1,-1 -1,-1 -1,-2 -2,-3 -1,-1 -1,-2 -1,-2 -2,-1 -1,-2 -1,-1 -2,-2 0,-1 1,0 3,1 2,1 1,2 1,1 2,2 2,0 2,1 1,2 2,1 -1,1 1,1 1,0 0,2 1,1 1,0 1,1 0,3 0,3zM496,164l2,2 -2,0 -1,2 0,2 -2,1 0,2 -1,3 0,-1 -2,1 -1,-1 -1,0 -1,-1 -3,1 -1,-1 -1,0 -2,0 0,-3 -1,0 -1,-2 0,-2 0,-2 1,-1 2,1 1,-1 1,-1 1,-1 2,0 1,-2 1,-1 1,-1 2,-1 1,-1 1,-2 1,0 1,1 0,1 2,1 1,0 0,1 -1,0 0,1 -1,1 -1,2 1,1 0,1zM513,151l0,1 0,2 -1,1 0,-2 -1,1 0,2 0,1 -3,-1 0,-2 0,-1 -1,-1 0,1 -1,0 -2,1 1,-2 1,-1 1,0 1,1 1,-1 1,-1 1,0 0,-2 1,1 1,1 0,1zM422,156l-1,0 -1,-2 -1,-2 1,-4 2,1 1,2 1,2 -1,2 -1,1zM138,148l-2,0 1,-1 0,-1 1,0 0,2zM508,147l-1,1 0,1 -1,1 -1,-1 0,-1 1,-1 0,-1 1,0 0,1 1,-1 0,1zM497,149l-3,2 1,-1 2,-1 1,-2 1,-2 0,2 -1,1 -1,1zM504,144l1,1 1,0 0,1 -1,1 -1,0 0,-1 0,-1 0,-1zM511,144l1,2 -2,-1 0,1 1,1 -1,1 0,-2 -1,0 0,-1 1,0 0,-1 -1,-1 1,0 1,1zM503,142l0,2 -1,-1 -1,-2 1,0 1,1zM503,131l1,1 0,-1 1,1 -1,0 1,2 0,1 -2,1 0,2 0,1 2,1 0,-1 3,1 0,2 0,1 -1,-1 -1,-1 -1,1 -1,-2 -2,1 -1,-1 0,-1 1,0 -1,-1 0,1 -1,-1 0,-1 0,-2 1,1 0,-3 0,-2 2,0zM129,132l-1,0 -1,0 -1,0 0,-1 1,0 1,0 1,1zM106,132l0,1 -2,-1 -1,0 1,-1 1,0 1,0 1,1 1,0 -2,0zM115,128l2,1 0,-1 1,0 2,1 2,0 -1,1 1,0 1,1 0,1 -1,-1 -1,0 -1,0 0,1 -1,0 0,-1 -1,0 -1,2 0,-1 -2,0 -1,0 -1,0 -1,0 -1,-1 2,0 2,0 -1,-1 0,-1 -1,0 1,-1 1,0zM481,131l-2,1 -2,-1 0,-2 1,-1 2,0 2,0 0,1 -1,0 0,2zM101,122l0,1 2,0 1,0 2,2 1,1 1,0 1,0 0,1 1,0 2,0 -1,1 -1,0 -1,0 -2,0 -3,0 2,-1 -1,0 -1,0 -1,-1 0,-1 -2,0 -1,-1 -1,0 -3,0 0,-1 -2,0 -1,1 -1,0 -1,0 -1,0 1,0 1,-1 0,-1 1,0 2,0 2,0 2,0 2,0zM105,120l-1,1 0,-2 -1,0 1,-1 1,1 0,1zM502,122l-1,2 -1,-2 0,-1 1,-2 2,-2 1,1 0,1 -2,3zM104,115l-2,0 0,-1 1,0 1,0 0,1zM106,115l0,1 -1,0 0,-1 -1,-1 2,1zM529,100l1,0 -2,2 0,-1 -1,0 -1,2 -1,-1 0,-1 1,-1 1,0 1,-1 1,1zM329,97l-1,1 -2,1 -1,0 0,-1 1,0 0,-1 1,0 2,0zM307,97l1,0 2,0 2,0 -1,1 2,-1 -1,1 -3,0 -2,-1zM291,92l-1,1 1,1 -1,1 -1,-1 -1,0 -3,-1 0,-1 2,0 3,0 1,0zM278,86l2,1 -1,3 -1,0 -1,0 0,-3 -1,-1 1,0 1,0zM542,94l-1,1 1,1 -1,2 -3,1 -4,0 -2,2 -2,-1 0,-1 -3,0 -3,1 -2,0 2,2 -1,3 -2,1 -1,-1 1,-2 -1,0 -1,-2 2,0 1,-1 2,-2 1,-1 4,0 2,0 2,-4 2,1 3,-2 1,0 1,-3 0,-2 1,-1 2,-1 1,3 0,2 -2,2 0,2zM279,84l-1,1 -1,-2 2,-1 0,2zM548,80l1,0 2,-1 0,2 -3,1 -2,2 -3,-1 -1,2 -2,0 0,-2 1,-2 2,0 0,-3 1,-1 2,2 2,1zM133,75l1,0 2,0 -1,1 -1,0 -2,-1 -1,0 1,-1 1,1zM136,70l-1,0 -2,-1 -2,-1 1,0 2,1 2,0 0,1zM13,71l-1,0 -3,-1 -1,0 -2,-1 0,-1 -2,0 -1,-1 0,-1 2,1 2,0 1,0 1,1 1,1 2,1 1,1zM148,67l-2,1 2,0 1,0 -1,1 2,0 1,0 2,1 -1,1 2,0 0,1 1,1 -1,2 -1,0 -1,-1 0,-1 0,-1 -3,2 -1,0 1,-1 -2,0 -2,0 -4,0 0,-1 1,-1 1,-1 2,-3 2,-2 1,0 1,0 -1,2zM547,67l2,3 -3,-1 -1,3 2,2 0,2 -2,-1 -1,1 0,-2 0,-2 0,-2 0,-1 0,-3 -1,-2 0,-3 2,-1 -1,0 1,-1 1,2 1,2 -1,1 1,3zM246,63l-3,2 -3,-1 2,-2 -1,-2 2,-1 2,-1 2,0 2,1 -1,1 0,2 -2,1zM285,57l-1,1 -2,-1 0,-1 3,0 0,1zM254,51l-2,2 2,0 2,0 0,1 -2,2 2,0 2,3 1,0 1,2 1,1 2,1 0,1 -1,0 1,1 -2,1 -3,0 -3,1 -1,0 -1,1 -2,-1 -1,1 -2,0 3,-2 2,-1 -3,0 -1,-1 3,-1 -2,-1 1,-1 3,0 0,-1 -1,-1 -3,-1 1,-1 -1,-1 -1,1 0,-2 -1,-1 0,-2 2,-1 2,0 2,0zM101,44l0,1 -1,0 -1,-1 1,-1 1,0 0,1zM96,43l-2,1 -2,0 0,-1 2,-1 2,0 0,1zM90,37l0,1 1,-1 1,1 2,0 3,1 0,1 1,0 2,1 -2,0 -3,0 -1,-1 -2,1 -3,1 -1,-1 -2,0 1,-1 1,-2 0,-1 2,0zM231,35l0,1 2,2 -3,1 -6,2 -1,0 -3,0 -6,-1 2,-1 -4,-1 4,0 0,-1 -5,0 2,-2 3,0 3,2 3,-2 2,1 4,-1 3,0zM108,34l-2,0 0,-1 0,-1 2,-1 2,1 0,1 -2,1zM-100,30l5,2 5,2 0,1 1,0 0,-1 5,0 4,2 -2,1 -3,0 0,2 -1,0 -2,0 -1,0 -3,-1 0,-1 -2,0 -3,0 -1,0 1,-1 -3,0 1,1 -1,1zM620,38l-3,1 -2,0 2,1 1,1 1,1 0,1 -1,0 -3,0 -6,1 -2,1 -3,1 -3,1 0,1 -3,-1 -5,1 -1,0 -2,1 -3,-1 -1,2 -2,2 2,1 0,3 -2,0 -1,1 1,1 -3,1 -1,3 -3,0 -1,2 -2,2 -1,-1 -1,-3 -1,-5 1,-3 2,-1 0,-1 3,0 3,-3 4,-2 3,-1 2,-3 -2,0 -2,2 -5,2 -1,-3 -6,1 -5,3 2,2 -4,0 -3,0 0,-1 -3,0 -3,1 -6,-1 -7,1 -6,4 -8,5 3,0 1,1 2,0 2,-1 2,1 3,2 0,2 -2,2 0,2 -1,3 -3,3 -1,1 -2,3 -3,2 -1,1 -3,1 -1,0 -1,-1 -3,2 0,1 -1,-1 -1,1 -1,1 0,1 -1,1 -1,1 -1,0 -1,0 0,1 0,1 1,0 1,1 1,2 1,1 0,3 -1,1 -2,0 -1,1 -2,0 0,-1 0,-1 -1,-2 2,-1 -2,-1 -1,-1 0,1 -1,-1 -1,0 1,-1 0,-1 1,-1 -2,0 0,-1 -3,1 -2,1 -2,0 1,-1 0,-1 1,-1 -1,-1 -1,1 -3,1 -1,1 -2,1 -1,1 1,1 2,0 0,1 1,1 3,-2 1,1 2,0 0,1 -3,1 -1,1 -2,1 -1,1 2,1 1,2 1,2 2,2 0,1 -1,1 0,1 1,0 0,2 -1,2 -1,0 -1,2 -2,3 -2,2 -2,2 -3,1 -2,1 -2,1 0,-1 -2,1 -2,1 -2,0 -1,2 -1,0 -1,-1 1,-1 -3,0 -1,0 -3,2 -1,1 -1,2 2,2 2,3 2,1 1,1 1,4 -1,4 -1,1 -3,1 -1,2 -3,2 0,-1 0,-2 -1,-1 -2,0 -1,-1 -1,-2 -2,-1 -1,0 0,-2 -2,0 0,2 -1,3 -1,2 0,2 2,0 1,1 0,2 1,1 1,1 1,1 1,0 1,1 1,1 0,2 0,1 0,1 1,1 0,2 -1,1 -2,-2 -2,-2 0,-1 -2,-1 0,-2 -1,-1 1,-1 -1,-1 -1,-1 0,-1 -1,-1 -1,-1 0,1 -1,-1 1,-1 0,-2 0,-1 1,-2 -1,-1 0,-2 -1,-1 0,-3 -1,-2 -1,-2 -1,1 -2,2 -1,-1 -2,0 1,-3 0,-1 -2,-3 -1,-1 -1,-1 -1,-1 0,-1 0,-1 -1,-2 -2,0 0,1 0,1 -1,0 -1,0 -1,0 0,1 -2,0 -2,0 0,2 -1,1 -3,1 -2,2 -2,2 -2,1 0,1 -1,0 -1,1 -1,0 -1,2 0,2 1,2 -1,2 0,3 -1,0 -1,2 0,1 -1,0 -1,1 -1,1 -2,-2 -1,-3 -1,-2 0,-1 -1,-1 -1,-3 0,-1 -2,-3 -1,-4 0,-2 0,-3 -1,-2 -3,1 -1,0 -3,-2 1,-1 0,-1 -3,-1 -1,-1 -1,-1 -1,-2 -4,1 -3,0 -3,0 -4,-1 -2,0 -2,0 -1,-3 -1,0 -2,0 -2,1 -2,-1 -2,-1 -2,-1 -1,-2 -2,-2 -1,0 -1,-1 -1,1 -1,0 0,1 1,2 1,2 1,0 0,1 1,1 0,1 0,1 1,0 0,1 1,0 -1,-1 1,-1 1,0 0,2 0,1 0,1 1,-1 0,1 1,0 2,0 1,0 1,-2 2,-1 1,-1 1,-1 0,1 0,1 0,1 1,2 1,0 1,1 1,0 1,1 1,1 1,0 -1,2 -1,1 -1,1 -1,0 0,1 -1,1 1,1 -1,0 -1,0 -1,1 0,1 -2,0 0,1 0,1 -1,0 -2,0 -1,1 -1,0 -1,0 -1,1 0,1 -2,1 -3,1 -2,1 -1,0 -1,1 -2,0 -1,0 -1,0 0,1 -1,0 0,1 -1,0 -1,0 -1,0 -1,-1 1,-2 -1,0 0,-2 -1,0 1,-1 -1,0 1,-1 0,-1 -1,-1 0,-1 -1,-1 -2,-1 0,-2 -2,-1 0,-1 -2,-2 0,-1 0,-1 -1,-2 -1,-1 -1,-1 -1,-1 0,-1 -1,-1 0,-1 -2,-2 -1,-1 -1,0 1,-1 0,-1 0,-1 -1,1 0,1 -1,1 0,1 -1,-1 -1,-1 -1,-3 0,3 2,2 1,3 1,1 1,1 1,2 0,2 2,2 1,0 0,2 0,2 1,3 1,0 1,1 1,2 1,2 1,1 2,2 1,1 2,1 0,1 1,1 1,0 0,1 -2,1 1,0 1,0 0,1 1,1 1,0 2,0 2,-1 2,0 1,0 1,-1 1,0 1,0 2,0 0,-1 1,0 0,1 0,1 0,1 -1,3 -1,2 -1,2 -2,3 -2,3 -2,2 -2,2 -3,2 -2,1 -2,3 0,1 -1,0 -1,1 -1,1 -1,2 -1,2 -1,0 -1,3 1,1 1,1 -1,1 1,1 -1,1 1,1 1,2 1,1 0,1 0,2 0,1 0,3 1,1 -1,2 -1,1 -1,1 -2,1 -2,1 -2,2 -1,1 -2,1 0,1 -1,1 1,2 1,1 0,2 0,1 0,1 -1,1 -2,1 -2,1 -1,0 0,1 1,0 0,1 -1,2 0,2 -1,1 -1,1 -1,1 -1,1 -1,1 -2,2 -2,2 -1,0 -2,1 -1,0 0,1 -2,0 -1,0 -2,0 -1,0 -1,0 -2,1 -2,0 -1,1 -1,0 -1,-1 -1,-1 -1,0 1,-1 -1,-2 0,-2 -1,-2 -1,-1 -1,-3 -2,-1 -1,-2 0,-2 -1,-1 0,-3 0,-3 0,-1 -1,-1 -1,-1 -1,-3 -1,-1 -1,-2 -1,-1 0,-2 1,-1 0,-2 0,-1 1,-2 0,-1 2,-1 0,-1 0,-1 0,-2 -1,-1 0,-2 0,-1 0,-2 -1,-1 -1,-1 1,-1 -1,0 0,-2 -2,-2 -2,-2 -1,-2 -1,-2 0,-1 1,-2 0,-1 0,-3 1,-1 -1,-1 -1,-1 -1,-1 0,-1 -2,1 -1,0 -1,1 -1,-1 -1,-1 -1,-1 -1,-2 -2,0 -2,0 -1,1 -2,0 -3,1 -1,1 -2,1 -2,-1 -1,0 -1,0 -1,0 -3,0 -1,1 -2,0 -1,0 -2,-1 -2,-1 -2,-1 -1,-2 -2,-1 -1,-1 0,-2 -1,-1 -1,-1 -1,0 0,-1 -1,-1 -1,-1 -1,0 -1,-1 0,-1 -1,-1 1,-1 -1,-2 -1,0 1,-1 1,-1 0,-1 0,-1 0,-1 1,-2 -1,-2 0,-1 0,-1 0,-1 -1,-1 0,-1 0,-1 1,0 0,-1 0,-1 1,-1 1,-2 1,0 0,-1 0,-1 1,-2 1,0 2,-2 1,-1 2,0 1,-2 1,0 2,-2 -1,-2 1,-2 0,-1 2,-1 2,-1 1,-1 2,-2 0,-2 2,0 1,1 2,0 2,1 1,0 2,-1 2,-1 1,-1 2,0 3,-1 4,0 1,1 2,-1 2,0 2,0 2,-1 1,1 0,1 2,-1 -1,1 0,1 1,1 0,1 -2,1 1,1 1,0 0,1 1,1 2,0 1,0 2,1 2,0 1,2 2,1 3,0 2,1 1,0 1,-1 0,-2 2,-1 1,-1 3,1 0,1 1,0 1,0 2,0 0,1 3,0 2,0 2,1 1,0 1,0 1,-1 2,0 1,0 1,1 0,-1 2,1 2,0 1,0 0,-1 1,-1 0,-2 1,-2 1,-1 0,-2 0,-1 0,-1 -1,0 -2,-1 -1,2 -3,0 -2,-1 -2,0 -2,1 -2,-1 -2,0 -1,-2 -1,-1 1,-2 -2,-1 3,-2 3,0 0,-1 4,0 3,-1 2,-1 3,0 4,1 3,1 2,0 2,0 2,-1 0,-1 0,-1 -1,-1 -1,0 -1,-1 -3,-2 -2,0 -2,-1 2,-1 1,-1 -1,-1 3,-1 0,-1 -2,1 -1,0 -1,1 -2,0 -2,0 0,2 1,0 2,0 0,1 -3,0 -2,1 -1,0 0,-1 -2,-1 2,-1 -4,-1 -2,0 0,1 -2,1 0,1 -1,0 -1,3 -1,0 -1,2 1,1 0,1 2,0 0,1 -3,0 -1,1 -1,1 -1,-1 0,-1 -1,0 -1,0 -3,1 2,1 -1,0 -1,0 -1,-1 -1,0 1,2 1,1 -1,0 1,1 1,1 0,1 -2,-1 1,1 -1,0 0,2 -1,0 -2,-1 0,-1 -1,-2 -1,-1 -1,-1 0,-1 -1,-1 0,-2 0,-1 -1,0 0,-1 -1,0 -2,-1 -1,0 -2,-1 -2,-1 1,-1 -1,0 0,-1 -1,0 -1,0 -1,0 0,-1 1,0 -2,0 -1,0 0,1 0,1 0,1 2,1 1,1 2,2 2,0 0,1 2,1 1,0 2,1 0,1 -2,-1 -1,0 -1,1 1,1 0,1 -1,0 -1,2 -1,0 1,-2 -1,-1 0,-1 -1,0 -1,-1 -1,-1 -1,0 -1,-1 -2,0 -2,-2 -1,-1 -1,-2 -1,0 -1,-1 -1,1 -1,0 -1,1 -2,1 -4,-1 -3,1 0,1 0,1 -2,2 -2,0 -1,1 -1,1 -1,1 1,2 -1,0 0,2 -2,0 -1,2 -3,0 -2,0 -1,0 -1,1 -1,0 0,-1 -1,-1 -2,0 -1,0 -1,0 -1,0 1,-1 -1,-2 -1,0 0,-2 1,-1 0,-2 0,-1 0,-1 0,-1 -1,-1 3,-1 2,0 3,0 2,0 2,0 3,0 1,-1 1,-4 -2,-2 -2,-1 -3,-1 0,-1 2,-1 4,1 -1,-3 2,1 5,-1 0,-2 2,0 2,-1 1,0 1,-3 3,-1 2,0 2,0 2,-1 -1,-1 0,-1 -1,-1 0,-2 1,-1 2,0 1,-1 1,0 0,1 0,1 1,0 -1,1 -2,1 1,1 0,1 2,0 0,1 2,0 1,-1 2,1 1,0 2,0 3,-1 2,-1 2,1 2,0 1,-1 3,0 -1,-2 0,-2 1,-1 2,-1 2,2 1,0 1,-2 0,-1 -1,0 -1,0 0,-1 2,-1 3,0 2,0 2,0 2,-1 -2,-1 -3,0 -4,1 -3,0 -1,-1 -2,0 0,-2 -1,-2 1,-1 2,-2 4,-2 2,0 0,-1 -3,-1 -4,1 -2,1 1,1 -3,2 -4,2 -2,2 2,2 2,1 -2,2 -2,1 -1,3 -1,2 -3,0 -1,1 -2,0 -1,-2 -1,-2 -2,-3 -1,-1 -4,2 -3,1 -3,-1 0,-2 -1,-5 2,-1 5,-2 4,-2 4,-3 5,-4 3,-1 5,-3 5,-1 3,1 3,-2 4,0 3,0 7,1 -3,1 2,1 2,-1 4,1 5,1 8,2 1,1 0,1 -2,1 -3,1 -9,-2 -2,1 4,1 0,3 2,1 2,0 0,-1 -1,-1 1,0 5,1 2,-1 -1,-1 4,-2 2,0 2,1 1,-2 -2,-1 1,-1 -1,-1 6,1 1,1 -3,0 0,1 2,1 3,-1 0,-1 4,-1 7,-2 2,0 -2,2 2,0 2,-1 4,0 3,-1 2,1 2,-1 -2,-1 1,-1 6,1 3,1 7,2 1,-1 -2,-1 0,-1 -2,0 1,-1 -2,-1 0,-1 4,-2 1,-2 2,0 5,0 1,2 -2,1 1,1 1,1 -1,3 2,1 -1,2 -3,2 2,1 1,-1 2,-1 0,-1 2,-1 -1,-1 1,-1 -2,0 -1,-1 2,-2 -3,-2 4,-1 -1,-2 1,0 1,1 0,2 2,1 -1,-2 3,-1 4,0 4,2 -2,-2 0,-2 4,-1 4,0 5,0 -2,-1 2,-1 3,0 4,-1 5,-1 6,0 1,0 5,-1 4,0 0,-1 2,-1 5,0 3,0 -3,1 5,0 0,1 2,0 6,0 5,1 1,0 0,1 -2,1 -6,1 -1,1 2,0 3,0 2,0 1,1 1,0 3,-1 7,1 0,1 8,0 1,-1 4,0 3,0 3,1 1,1 -1,1 2,2 4,0 2,-2 3,1 3,0 4,0 1,0 4,0 -2,-2 3,-1 18,2 2,1 5,1 8,0 4,0 2,1 -1,2 3,0 3,0 3,0 4,0 4,0 3,2 3,-1 -2,-1 1,-1 6,0 4,0 6,1zM-100,30zM69,30l-2,0 -2,0 -2,0 -3,-1 2,0 2,-1 2,0 1,1 2,1zM-100,25zM620,26l-2,0 -1,0zM-100,25zM79,29l0,2 3,-2 2,2 -1,1 2,2 2,-2 2,-2 0,-2 3,0 3,1 2,1 1,1 -2,1 1,1 0,1 -4,1 -2,0 -3,0 0,1 -2,2 -1,0 -2,2 -3,0 -1,1 -1,1 -2,0 -2,2 -2,2 -1,2 0,2 3,0 0,2 1,2 3,-1 4,1 2,1 1,1 3,1 2,0 3,1 2,0 0,1 1,2 1,3 3,2 2,-1 1,-2 -1,-3 -2,-1 4,-1 2,-2 1,-1 0,-1 -2,-2 -2,-2 2,-2 -1,-2 0,-3 1,0 4,0 2,1 1,-1 2,1 3,1 0,1 4,0 0,2 0,2 2,0 2,2 3,-2 2,-2 1,-1 1,2 3,3 2,2 -1,1 3,1 2,2 3,0 1,1 1,1 2,1 1,3 -2,0 -1,1 -4,1 -2,2 -3,0 -5,-1 -3,0 -2,1 -1,1 -3,1 -3,3 -2,1 1,0 4,-3 4,-1 3,0 2,1 -2,1 0,2 1,2 3,1 3,-1 2,-2 0,1 1,1 -2,1 -5,2 -1,0 -3,2 -1,0 0,-2 3,-2 -3,0 -2,1 -2,1 -2,1 -2,1 -1,1 -1,0 0,1 1,1 1,0 0,1 -1,0 -1,0 -2,0 -1,0 -1,1 -1,0 3,0 -3,1 -1,0 0,-1 -1,1 1,0 0,2 -2,1 -1,-1 0,1 1,0 0,1 -1,1 -1,2 0,-1 1,-1 -1,-1 -1,-1 0,1 0,1 -1,0 1,0 0,2 1,0 0,1 1,2 -2,1 -2,1 -1,1 -1,0 -1,1 0,1 -3,1 -1,1 -1,1 0,2 0,1 1,2 1,1 0,1 1,2 0,2 -1,2 -1,0 -1,-1 0,-1 -1,-1 -1,-2 -1,-1 1,-1 -1,-1 -1,-2 -1,0 -2,1 -1,0 -1,-1 -1,-1 -2,0 -2,0 -1,0 -1,1 0,1 1,0 -1,1 -1,-1 0,1 -2,0 -1,-1 -2,0 -1,-1 -2,1 -1,0 -2,2 -2,0 -1,1 -1,1 0,2 0,1 1,0 -1,2 0,1 -1,3 0,1 1,1 0,1 1,2 1,1 0,1 1,1 2,1 1,1 2,-1 1,0 2,0 1,-1 1,-1 1,-1 0,-1 0,-1 2,-1 2,0 2,0 1,0 0,1 -1,1 0,2 0,1 -1,1 -1,0 1,0 0,1 -1,1 1,0 -1,1 1,0 -1,1 0,1 -1,0 1,1 0,-1 1,1 0,-1 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,1 1,0 1,1 -1,1 1,0 -1,1 0,1 0,1 0,1 0,1 0,1 -1,0 0,1 1,0 0,1 1,1 1,1 1,1 1,0 1,0 1,0 1,-1 1,0 1,0 1,0 1,1 1,0 0,1 1,0 2,-2 1,0 0,-1 0,-1 1,-1 1,0 1,-1 1,1 2,-1 1,-1 0,-1 1,0 1,1 -1,0 0,1 -1,0 1,1 0,1 -1,1 1,2 1,-2 -1,0 0,-2 3,-1 -1,-1 1,0 1,1 1,0 2,1 0,1 1,0 3,0 1,1 1,0 1,-1 3,0 2,0 -1,0 0,1 2,0 1,1 1,2 1,0 2,1 1,1 0,1 1,0 1,1 1,1 2,0 2,0 2,0 1,1 1,0 2,2 1,1 1,1 1,3 1,1 0,1 -1,2 4,0 0,2 1,-1 3,1 3,1 1,1 0,1 2,0 4,1 3,0 3,1 3,3 1,0 2,0 1,1 0,2 1,2 -1,3 -1,1 -3,3 -1,2 -2,2 -1,2 0,3 0,3 -1,2 0,1 -1,2 -2,3 0,2 -2,1 0,1 -2,0 -3,1 -2,1 -2,0 -2,2 -2,2 0,1 0,1 0,2 -1,1 -1,1 -2,4 -2,2 -2,0 0,2 -2,2 -1,1 -2,1 -1,0 -1,0 -2,-1 -2,0 -1,-1 0,1 3,2 -1,1 2,1 -1,1 -1,2 -3,1 -4,1 -3,0 1,1 -1,1 1,1 -1,1 -3,0 -1,0 -1,0 0,2 1,1 1,-1 1,1 -2,1 -1,1 -1,2 0,1 -2,0 -2,1 0,2 2,1 2,0 -1,2 -2,1 -2,3 -1,1 -1,0 0,3 2,1 -1,0 -2,0 -1,0 -2,1 0,2 -1,0 -2,-1 -2,-1 -3,-1 -1,-2 1,-1 -1,-1 0,-4 1,-2 2,-1 -3,-1 2,-1 0,-4 3,1 1,-4 -2,-1 0,3 -2,-1 1,-2 1,-4 1,-1 -1,-2 0,-3 1,0 1,-3 1,-3 1,-3 0,-3 0,-2 0,-2 1,-3 1,-4 0,-4 1,-4 0,-3 -1,-3 -2,-1 0,-1 -4,-2 -3,-2 -2,-2 -1,-1 0,-1 -1,-3 -2,-3 -2,-4 -1,-1 -1,-2 -1,-1 -2,-1 1,-1 -1,-2 1,-1 1,-1 1,-2 0,-1 -1,1 -1,-1 0,-2 1,0 0,-1 1,-2 0,-1 1,0 1,-1 1,-1 0,-1 1,0 1,-2 1,-1 -1,0 0,-1 0,-2 0,-1 0,-1 -1,-1 0,-1 -1,-1 1,-1 -1,0 -1,-1 -1,0 -1,1 -1,0 0,1 1,1 -1,0 -1,1 0,-2 0,1 -1,0 0,-1 -1,0 -1,-1 -1,0 0,1 -1,-1 0,-1 -1,-1 -1,0 0,-1 -1,0 0,1 -1,-1 -1,0 0,-1 1,-1 -1,0 1,0 -1,-1 -1,-1 -1,-1 -1,-1 0,-1 -1,0 0,1 -1,0 -1,-1 -1,0 -1,0 -1,-1 -1,0 -1,0 -1,-1 -3,-2 -1,-1 -1,0 -2,0 -1,0 -1,1 -2,-1 -1,0 -2,-1 -1,0 -3,-1 -1,-1 -1,-1 -1,0 -2,-1 -1,0 -2,-2 -1,-1 0,-1 0,-1 0,-1 0,-1 0,-1 -1,-1 -2,-2 -2,-1 -1,-1 -2,-1 0,-1 0,-1 -1,0 -1,-1 0,-2 -1,0 -2,-1 0,-1 -1,-1 -1,-1 0,-2 -2,-1 -2,-1 0,1 0,1 1,2 2,2 1,1 0,1 1,1 1,1 1,1 0,2 1,0 1,1 0,1 1,0 0,1 1,1 0,1 -1,0 -1,-1 -1,-1 -1,-1 -1,0 0,-2 -1,-1 -1,-1 -1,-1 0,1 -1,-1 -1,0 -1,-1 0,-1 1,1 1,-1 0,-1 -2,-2 -1,0 -1,-1 -1,-2 0,-1 -1,-2 -1,-1 -1,-1 -1,0 0,-1 -1,0 -1,-1 -2,0 0,-1 -2,-2 -2,-3 0,-1 -1,0 -1,-2 -1,-2 -1,-1 1,-1 0,-2 -1,-2 1,-1 0,-4 0,-3 -1,-1 0,-1 0,-1 3,1 1,2 0,-1 0,-1 -1,-2 -4,-2 -1,-1 -4,-1 -1,-1 0,-2 -2,-1 -1,-1 -2,-2 0,-1 -1,0 -2,-1 0,-2 -3,-1 -1,-2 -2,0 -3,0 -3,-1 -4,-2 -2,0 -3,-1 -3,0 -4,-1 -2,-1 -2,1 0,1 -1,0 -2,1 -2,0 -2,1 -1,-1 1,-2 2,-1 0,-1 -3,2 -1,1 -3,1 1,1 -1,2 -3,1 -2,0 0,1 -3,1 -1,1 -2,1 -2,0 -1,0 -2,1 -2,1 -4,0 2,-1 2,-1 2,-1 3,0 1,-1 3,-1 2,-1 0,-2 1,-1 -2,1 -1,-1 -1,1 -1,-1 -1,1 -1,-1 -2,1 -1,0 0,-2 -1,-1 -3,0 -1,-1 -2,0 0,-1 -1,-1 1,-1 1,-1 1,-1 1,0 2,0 1,-1 2,0 1,-1 -1,-1 1,-1 -1,0 -2,1 -1,0 -1,0 -3,0 -3,0 -1,-1 -2,-1 3,-1 4,-1 2,0 -1,1 5,0 -2,-1 -2,-1 -2,-1 -2,-1 -3,-1 2,-1 3,0 3,-1 0,-1 2,-1 2,0 4,-1 2,0 3,-1 3,1 1,1 1,-1 4,0 -1,1 4,0 2,0 4,1 4,0 1,0 3,0 3,0 2,1 4,0 3,1 2,0 2,-1 2,0 3,0 3,-1 3,0 2,0 1,0 1,-1 1,0 3,2 3,-1 0,1 3,0 1,-1 2,0 3,1 5,1 3,0 2,0 2,1 -3,1 4,1 5,-1 2,0 2,1 2,-1 -2,-1 2,0 2,0 2,-1 1,1 2,1 3,0 3,1 3,-1 3,0 0,-1 2,0 3,1 0,1 1,-1 2,0 1,-2 -3,-1 -2,-1 0,-2 3,-2 2,0 2,1 3,3 -2,1 4,0zM32,22l-1,1 4,-1 3,1 2,-1 2,1 2,2 1,-1 -2,-2 2,0 2,0 2,1 1,2 1,1 3,1 4,1 0,1 -3,0 1,1 -1,0 -3,0 -4,0 -2,0 -4,0 -6,1 -3,0 -1,-1 -2,-1 -2,1 -3,-2 2,0 3,0 3,0 2,-1 -4,0 -4,0 -3,0 -1,-1 5,-1 -3,0 -4,0 2,-2 1,0 6,-2 2,1zM51,21l-2,1 -3,-1 1,0 2,0 2,0zM107,22l-2,0 -2,0 -2,1 -1,-1 -2,-1 1,-1 5,1 3,1zM87,22l1,1 2,-2 5,-1 4,3 -1,1 4,-1 2,-1 5,2 3,0 0,1 4,0 2,1 4,1 2,1 2,2 -4,1 5,1 3,0 3,2 3,0 0,2 -4,2 -2,-1 -3,-2 -3,0 0,2 2,1 3,1 2,2 -1,2 -3,-1 -5,-1 3,1 2,1 1,1 -6,-1 -4,-1 -2,-1 -3,-1 -3,-1 -5,1 -2,-1 1,-2 4,0 4,0 -1,-1 1,-1 3,-2 -1,0 -1,-1 -3,-1 -4,-1 2,0 -3,-2 -1,0 -2,0 -1,0 -4,1 -7,-1 -4,-1 -3,0 -2,-1 2,0 -3,0 0,-2 1,-2 2,-1 5,-1 -1,2zM59,20l3,1 3,-1 1,1 -2,1 3,1 0,2 -4,0 -2,0 -1,0 -5,-2 0,-1 4,1 -2,-2 2,-1zM547,22l-3,0 -4,-1 2,-1 2,0 3,1 0,1zM74,22l-3,2 -2,0 -1,-2 0,-1 1,-1 2,0 4,0 4,0 -3,2 -2,0zM19,25l-5,1 -1,-1 -5,-1 1,0 1,-2 2,-1 -2,-2 7,0 3,1 5,0 2,0 2,1 -3,1 -4,1 -3,1 0,1zM561,18l-2,1 -3,-1 -4,0 1,-1 3,0 5,1zM73,18l-1,1 -3,0 -3,-1 1,-1 3,0 2,0 1,1zM550,17l-1,1 -8,0 -3,1 -4,-2 1,-1 3,0 5,0 7,1zM63,15l2,0 0,2 -1,1 -4,0 -2,0 0,-1 -3,0 0,-2 2,0 3,0 3,0zM44,16l2,0 2,0 1,1 -2,1 -6,0 -5,1 -3,0 -1,0 4,-1 -9,0 -2,0 2,-2 2,-1 6,1 3,1 4,0 -3,-2 2,-1 2,1 1,1zM375,27l-1,0 -7,-1 -4,-1 0,-1 2,0 0,-2 4,-1 -2,-1 5,-1 -1,-1 5,-1 6,-2 7,0 3,-1 4,0 2,1 -2,1 -7,1 -6,0 -6,2 -3,2 -3,2 0,2 4,2zM71,14l2,0 4,0 2,1 -1,1 2,0 2,1 2,0 3,0 3,0 4,-1 4,1 2,0 0,1 -1,1 -3,0 -2,0 -6,0 -4,0 -4,0 -5,-1 -1,-1 0,-1 -2,-1 -4,0 -2,-1 1,0 4,0zM28,13l-1,1 -1,1 -2,0 -4,1 -3,0 -3,0 4,-2 4,-1 3,0 3,0zM72,13l-1,0 -3,0 -1,-1 4,0 2,1 -1,0zM40,13l-4,0 -3,0 2,-1 2,0 3,0 0,1zM309,12l-4,1 -4,0 2,-1 -1,-1 4,0 1,1 2,0zM41,11l-3,0 -3,0 2,-1 1,0 3,1zM68,12l-3,0 -1,0 -1,-1 0,-1 2,0 1,0 3,1 -1,1zM60,11l1,1 -4,0 -3,-1 -4,0 2,0 -3,-1 0,-1 4,1 5,0 2,1zM470,11l-11,1 4,-2 1,-1 2,0 5,2 -1,0zM297,9l6,1 -5,1 -1,1 -2,1 -1,1 -2,0 -4,-1 1,0 -3,-1 -4,-2 -1,-1 5,-1 1,1 3,0 1,-1 3,0 3,1zM311,7l4,1 -3,1 -6,0 -6,0 0,-1 -3,0 -2,-1 6,0 3,0 2,0 5,0zM362,7l-2,0 -2,0 0,1 -3,0 -2,0 1,-1 -4,0 4,-1 3,0 0,1 1,-1 2,0 3,1 -1,0zM460,10l-4,0 -6,0 -3,-1 -2,-1 -3,-1 6,-1 4,-1 4,2 4,1 0,2zM86,9l2,0 -2,1 -4,1 -4,1 -4,-1 -2,-1 2,-1 -4,0 -2,0 -1,-1 1,-1 1,-1 2,0 4,-1 3,2 3,0 3,0 2,2zM123,2l5,0 5,0 3,1 -5,1 -5,1 -1,0 4,0 -5,1 -3,1 -3,1 -4,1 -2,0 -6,0 3,1 -1,0 1,1 -2,1 -3,0 -1,1 -3,1 1,0 3,0 -5,2 -5,-1 -6,0 -3,0 -4,0 0,-1 3,0 -1,-2 2,0 5,1 -3,-1 -3,-1 2,-1 3,0 1,-1 -3,0 -1,-2 6,1 1,0 3,-1 -4,0 -7,0 -4,-1 -1,-1 -3,0 0,-1 3,0 2,0 4,-1 3,0 2,0 3,0 1,-1 3,0 3,0 6,0 2,0 5,0 5,0 4,0zM206,1l12,2 -3,0 -8,0 -11,1 1,0 7,0 6,0 4,0 2,1 -2,1 5,-1 9,-1 6,1 2,0 -9,2 -1,0 -6,1 5,0 -3,1 -1,1 0,3 2,1 -3,0 -3,1 3,1 1,2 -2,0 2,1 -4,1 2,0 -1,1 -2,0 -3,0 2,2 0,1 -4,-1 -1,0 3,1 3,1 0,2 -3,0 -2,-1 -2,-1 1,1 -3,2 6,0 2,0 -5,1 -5,2 -6,1 -3,0 -2,1 -2,2 -5,1 -1,0 -3,1 -3,0 -1,1 0,2 -1,1 -4,2 1,1 -1,2 -1,2 -3,0 -3,-2 -4,0 -1,-1 -2,-2 -3,-2 -1,-2 -1,-1 -2,-2 0,-2 -1,0 2,-3 3,0 1,-1 0,-2 -2,1 -1,0 -2,0 -2,0 -1,-2 1,-1 2,0 4,1 -3,-1 -2,-1 -2,0 -2,0 3,-2 -2,-1 -1,-1 -3,-2 -2,-1 0,-1 -6,-1 -4,0 -5,0 -5,0 -2,-1 -4,-1 5,-1 4,0 -8,0 -5,-1 1,-1 7,-1 8,-1 0,-1 -5,0 2,-1 7,-1 3,-1 -1,-1 4,0 7,0 6,0 2,0 5,-1 5,1 3,0 4,1 -5,-1 0,-1 7,-1 7,0 3,-1 7,0 16,0z"/><g id="dots"></g></svg>
 <small id="fc" style="display:block;font-size:14px;color:#b5c9cc"></small>
 <div class="pre" id="presets"></div></div>
@@ -62,23 +75,25 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:#ff9d84;cursor:po
 <div><b id="vOut"></b><label class="on" for="vol">Volume</label><input type="range" id="vol" min="0" max="100" step="1"><small>Headphones suit the low notes</small></div>
 </div>
 </div>
-<p class="foot">City weather is a snapshot from the morning of 30 December 2026 (Helsinki time), not live: temperature at that moment and the day's strongest forecast gust. The seasons are invented. No sound on an iPhone? Turn off silent mode.</p>
+<p class="foot">Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), rounded to fit the sliders. It comes from weather models, not from a station in the city. City search uses <a href="https://www.geonames.org/">GeoNames</a>. The seasons are invented. No sound on an iPhone? Turn off silent mode.</p>
 </section>
 <script>
 {
 const $=i=>document.getElementById(i), R=Math.random, mix=(a,b,k)=>a+(b-a)*k, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 // name, lat, lon, temperature, gust m/s, rain mm/h, key (semitones from D), label side
+// The weather here is a snapshot from the morning of 30 December 2026, used only when live weather can't be loaded.
+// Cities found by search also have an id and a region, and no snapshot.
 const CITIES=[['Helsinki',60.2,24.9,3,9,0,0,1],['Lisbon',38.7,-9.1,10,6,0,-3,-1],['Nairobi',-1.3,36.8,25,8,0,3,1],['New York',40.7,-74,3,11,.5,-4,-1],['Reykjavík',64.1,-21.9,1,9,0,-2,-1],['Sydney',-33.9,151.2,23,12,0,1,-1],['Tokyo',35.7,139.7,8,4,0,5,-1],['Tromsø',69.6,19,-1,4,0,2,1]];
 const KEYS=['D','E♭','E','F','F♯','G','A♭','A','B♭','B','C','C♯'];
-const PRE=[['Today',0,0,0],['January freeze',-18,2,0],['First snow',-1,4,2.5],['Autumn storm',7,21,6.5],['Midsummer night',19,2,0]];
+const PRE=[['Live weather',0,0,0],['January freeze',-18,2,0],['First snow',-1,4,2.5],['Autumn storm',7,21,6.5],['Midsummer night',19,2,0]];
 // Semitones from the city's key note (Helsinki: D3). Every mood shares it, so changes glide.
 const MOODS=[
  {max:-8,name:'Frozen and bare',scale:[0,3,7,10],chords:[[-12,-5,0,7],[-16,-4,3,7],[-12,-5,2,7],[-7,0,5,8]]},
  {max:6,name:'Cool and wistful',scale:[0,2,3,7,9,10],chords:[[-12,3,7,10,14],[-7,-3,0,2],[-9,7,10,14],[-14,-2,2,7]]},
  {max:16,name:'Mild and open',scale:[0,2,4,7,9],chords:[[-12,0,4,9,14],[-15,-3,0,4,7],[-7,-3,2,7],[-17,-5,0,2,7]]},
  {max:99,name:'Warm and luminous',scale:[0,2,4,6,7,9,11],chords:[[-12,4,7,11,14],[-12,2,6,9,14],[-15,0,4,7,11],[-8,7,11,14]]}];
-const S={city:'Helsinki',t:3,w:9,r:0,v:70,pad:true,wind:true,rain:true,gust:true};
-const city=()=>CITIES.find(c=>c[0]===S.city)||CITIES[0];
+const S={city:'Helsinki',t:3,w:9,r:0,v:70,pad:true,wind:true,rain:true,gust:true,follow:true,found:[]};  // follow: the sliders track the city's weather
+const id=c=>c[8]||c[0], places=()=>[...CITIES,...S.found], city=()=>places().find(c=>id(c)===S.city)||CITIES[0];
 const mood=()=>MOODS.find(m=>S.t<m.max), hz=n=>146.83*2**((n+city()[6])/12);
 
 /* ---------- sound ---------- */
@@ -154,29 +169,93 @@ async function toggle(){
  $('play').textContent=on?'Stop':'Play';$('play').setAttribute('aria-pressed',on);show();
 }
 
+/* ---------- weather ---------- */
+const WX={},REFRESH=15*60e3,FRESH=75*60e3;  // WX: per city id, {t,w,r: exact values, at: ms, tz, tried: ms, state}
+async function getJSON(url){
+ const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),8000);
+ try{const a=await fetch(url,{signal:stop.signal,cache:'no-store'});if(!a.ok)throw Error('HTTP '+a.status);return await a.json()}finally{clearTimeout(timer)}
+}
+async function load(c){
+ const k=id(c),q=WX[k]=WX[k]||{};if(q.state==='loading')return;
+ q.state='loading';q.tried=Date.now();show();
+ try{
+  const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${c[1]}&longitude=${c[2]}&current=temperature_2m,wind_gusts_10m,precipitation&wind_speed_unit=ms&timeformat=unixtime&timezone=auto`),n=j.current;
+  // Precipitation is a sum over the last `interval` seconds, so scale it to an hour.
+  const v={t:n.temperature_2m,w:n.wind_gusts_10m,r:n.precipitation*3600/n.interval,at:n.time*1000};
+  if(n.precipitation===null||!Object.values(v).every(Number.isFinite))throw Error('Incomplete weather');
+  Object.assign(q,v,{tz:j.timezone,state:'ok'});
+ }catch(e){q.state='failed'}
+ if(S.city===k&&S.follow)follow();
+ show();
+}
+const fresh=q=>Date.now()-q.at<FRESH;
+// The city's weather as slider values: loaded weather first, then the snapshot, else nothing.
+function home(c){
+ const q=WX[id(c)];
+ if(q&&q.at)return[fresh(q)?'Live weather':'Last loaded weather',clamp(Math.round(q.t),-20,30)||0,clamp(Math.round(q.w),0,25),q.r>0?clamp(Math.round(q.r*2)/2,.5,8):0];
+ return q&&q.state==='failed'&&c[3]!==null?['Saved weather',c[3],c[4],c[5]]:null;
+}
+function follow(){S.follow=true;const h=home(city());if(h)[,S.t,S.w,S.r]=h}
+function report(c){
+ const q=WX[id(c)]||{};
+ if(q.at){
+  const old=!fresh(q),at=new Intl.DateTimeFormat('en-GB',{timeZone:q.tz,hour:'2-digit',minute:'2-digit',...(old?{day:'numeric',month:'long'}:{})}).format(q.at);
+  return `${old?'Not live. The last weather loaded is from':'Live weather at'} ${at} local time: ${String(Math.round(q.t)||0).replace('-','−')}°, gusts ${Math.round(q.w)} m/s, ${q.r>0?+q.r.toFixed(1)+' mm/h':'dry'}.`;
+ }
+ if(q.state!=='failed')return `Loading live weather for ${c[0]}…`;
+ if(c[3]===null)return `Live weather for ${c[0]} couldn't be loaded. The sliders stay where they are.`;
+ return "Live weather couldn't be loaded. This is saved weather from the morning of 30 December 2026, not live."+(c[0]==='Tokyo'?' Tokyo\'s wind is a guess. 気象データ提供：株式会社ウェザーニューズ':'');
+}
+setInterval(()=>{const q=WX[S.city];if(q&&Date.now()-q.tried>=REFRESH)load(city());else show()},60e3);
+
 /* ---------- controls ---------- */
+const esc=v=>String(v).replace(/[&<>"]/g,m=>`&#${m.charCodeAt(0)};`), say=(i,v)=>{if($(i).textContent!==v)$(i).textContent=v};
 let last,lastKey;
 function show(){
  $('temp').value=S.t;$('wind').value=S.w;$('rain').value=S.r;$('vol').value=S.v;
  $('padOn').checked=S.pad;$('windOn').checked=S.wind;$('rainOn').checked=S.rain;$('gustOn').checked=S.gust;
  $('tOut').textContent=String(S.t).replace('-','−')+'°';$('wOut').textContent=S.w+' m/s';$('rOut').textContent=S.r?S.r+' mm/h':'Dry';$('vOut').textContent=S.v+'%';
- const m=mood(),c=city(),home=['Today',c[3],c[4],c[5]];PRE[0]=home;
- $('city').value=c[0];$('head').textContent=c[0]+' weather music';
- $('fc').textContent=`Key of ${KEYS[(c[6]+12)%12]}. `+(c[0]==='Tokyo'?'No gust forecast for Tokyo, so 4 m/s is a guess. 気象データ提供：株式会社ウェザーニューズ':'Pick a city on the map or in the list.');
- $('dots').innerHTML=CITIES.map(q=>{const X=(q[2]+130)*2,Y=(84-q[1])*2,on=q===c;return `<g class="${on?'sel':''}">${on?`<circle cx="${X}" cy="${Y}" r="13" fill="none" stroke="#ff9d84" stroke-width="3"/>`:''}<circle cx="${X}" cy="${Y}" r="6.5" fill="${on?'#ff9d84':'#f2f7f6'}"/><text x="${X+q[7]*18}" y="${Y+(q[0]==='Tromsø'?1:q[0]==='Helsinki'?13:8)}" text-anchor="${q[7]>0?'start':'end'}">${q[0]}</text></g>`}).join('');
+ const m=mood(),c=city(),h=home(c),q=WX[id(c)]||{};PRE[0]=h||['Live weather'];
+ $('city').value=id(c);$('head').textContent=c[0]+' weather music';
+ $('fc').textContent=`Key of ${KEYS[(c[6]+12)%12]}. Pick a city on the map or in the list.`;
+ say('wx',report(c));$('retry').hidden=!(q.state==='failed'||q.at&&!fresh(q)&&q.state!=='loading');
+ $('dots').innerHTML=dots().map(q=>{const [X,Y]=at(q),on=q===c,[A,B]=at(c),hide=!on&&c[8]&&Math.abs(Y-B)<26&&Math.max(X,X+q[7]*110)>Math.min(A,A+c[7]*130)-16&&Math.min(X,X+q[7]*110)<Math.max(A,A+c[7]*130)+16;return `<g class="${on?'sel':''}">${on?`<circle cx="${X}" cy="${Y}" r="13" fill="none" stroke="#ff9d84" stroke-width="3"/>`:''}<circle cx="${X}" cy="${Y}" r="6.5" fill="${on?'#ff9d84':'#f2f7f6'}"/><text x="${X+q[7]*18}" y="${Y+(q[0]==='Tromsø'?1:q[0]==='Helsinki'?13:8)}" text-anchor="${q[7]>0?'start':'end'}">${hide?'':esc(q[0])}</text></g>`}).join('');
  const w=S.w<4?'barely a breeze':S.w<11?'a steady wind':S.w<18?'a restless wind':'a full gale',r=!S.r?'dry air':S.t<1?'snow falling':S.r<2?'light rain':S.r<5?'steady rain':'a downpour';
  $('mood').textContent=on?`${m.name}, with ${w} and ${r}.`:'Press play, then change the weather.';
  if(last&&(last!==m||lastKey!==c[6])&&ac)next.c=Math.min(next.c,ac.currentTime+.3);last=m;lastKey=c[6];
- $('presets').innerHTML=PRE.map((p,i)=>`<button data-i="${i}" id="p${i}" aria-pressed="${p[1]===S.t&&p[2]===S.w&&p[3]===S.r}">${p[0]}</button>`).join('');
+ const held=$('presets').contains(document.activeElement)&&document.activeElement.id;
+ $('presets').innerHTML=PRE.map((p,i)=>`<button ${i||h?'':'disabled '}data-i="${i}" id="p${i}" aria-pressed="${p[1]===S.t&&p[2]===S.w&&p[3]===S.r}">${p[0]}</button>`).join('');
+ if(held)$(held).focus();
  apply();
 }
-for(const [id,k] of [['temp','t'],['wind','w'],['rain','r'],['vol','v']])$(id).addEventListener('input',e=>{S[k]=+e.target.value;show()});
+for(const [id,k] of [['temp','t'],['wind','w'],['rain','r'],['vol','v']])$(id).addEventListener('input',e=>{S[k]=+e.target.value;if(k!=='v')S.follow=false;show()});
 for(const [id,k] of [['padOn','pad'],['windOn','wind'],['rainOn','rain'],['gustOn','gust']])$(id).addEventListener('change',e=>{S[k]=e.target.checked;show()});
-$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[b.dataset.i];[,S.t,S.w,S.r]=p;show();$(b.id).focus()});
-function pick(name){S.city=name;const c=city();S.t=c[3];S.w=c[4];S.r=c[5];show()}
-$('city').innerHTML=CITIES.map(c=>`<option>${c[0]}</option>`).join('');
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[b.dataset.i];if(p===PRE[0])follow();else{S.follow=false;[,S.t,S.w,S.r]=p}show();$(b.id).focus()});
+function pick(k){S.city=k;follow();const q=WX[k];if(!q||!q.at||Date.now()-q.tried>=REFRESH)load(city());else show()}
+function list(){$('city').innerHTML=places().map(c=>`<option value="${esc(id(c))}">${esc(c[0]+(c[9]?', '+c[9]:''))}</option>`).join('')}
 $('city').addEventListener('change',e=>pick(e.target.value));
-$('map').addEventListener('click',e=>{const b=$('map').getBoundingClientRect(),X=(e.clientX-b.left)/b.width*580,Y=(e.clientY-b.top)/b.height*268,d=c=>Math.hypot((c[2]+130)*2-X,(84-c[1])*2-Y);pick(CITIES.reduce((a,c)=>d(c)<d(a)?c:a)[0])});
+$('retry').addEventListener('click',()=>{load(city());$('city').focus()});
+// The map shows the eight cities and, if it fits, the chosen city from a search.
+const at=c=>[(c[2]+130)*2,(84-c[1])*2],dots=()=>[...CITIES,...S.found.filter(c=>c===city()&&at(c)[0]>0&&at(c)[0]<580&&at(c)[1]>0&&at(c)[1]<268)];
+$('map').addEventListener('click',e=>{const b=$('map').getBoundingClientRect(),X=(e.clientX-b.left)/b.width*580,Y=(e.clientY-b.top)/b.height*268,d=c=>Math.hypot(at(c)[0]-X,at(c)[1]-Y);pick(id(dots().reduce((a,c)=>d(c)<d(a)?c:a)))});
+// A key from the location, so a city always sounds the same. It stays within the range of the eight cities' keys.
+const keyOf=(lat,lon)=>(((Math.round(lat*10)*31+Math.round(lon*10)*17)%10)+10)%10-4;
+let asked=0;
+$('find').addEventListener('submit',async e=>{
+ e.preventDefault();const text=$('q').value.trim(),n=++asked;$('found').replaceChildren();
+ if(text.length<2){say('foundNote','Type at least two letters.');return}
+ say('foundNote','Searching…');let hits;
+ try{hits=((await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(text)}&count=20&language=en&format=json`)).results||[]).filter(h=>/^PPL/.test(h.feature_code)).slice(0,5)}
+ catch(e){if(n===asked)say('foundNote',"The city search couldn't be reached. Try again, or pick a city from the list.");return}
+ if(n!==asked)return;
+ say('foundNote',hits.length?'Choose a city:':`No city found for “${text}”.`);
+ $('found').append(...hits.map(h=>{const b=document.createElement('button');b.type='button';b.textContent=[h.name,h.admin1,h.country].filter((v,i,l)=>v&&l.indexOf(v)===i).join(', ');b.addEventListener('click',()=>choose(h));return b}));
+});
+function choose(h){
+ let c=CITIES.find(c=>c[0]===h.name&&Math.hypot(c[1]-h.latitude,c[2]-h.longitude)<.5)||S.found.find(c=>c[8]==='g'+h.id);
+ if(!c){c=[h.name,h.latitude,h.longitude,null,null,null,keyOf(h.latitude,h.longitude),h.longitude>15?-1:1,'g'+h.id,[h.admin1!==h.name&&h.admin1,h.country].filter(Boolean).join(', ')];S.found.push(c);list()}
+ $('found').replaceChildren();say('foundNote','');$('q').value='';pick(id(c));$('city').focus();
+}
 $('play').addEventListener('click',toggle);
 
 /* ---------- picture ---------- */
@@ -229,11 +308,14 @@ Sydney({cx,hz,u,stone,shade,near,far}){const a=W*.05,b=W*.44,m=(a+b)/2;x.strokeS
 'New York'({cx,hz,u,stone,shade,far}){x.fillStyle=rgb(far);[[.05,30,86],[.1,26,112],[.17,36,74],[.24,24,128],[.3,34,92],[.38,28,116],[.45,36,80],[.72,30,120],[.78,36,88],[.85,24,134],[.92,34,98]].forEach(([p,w,h])=>x.fillRect(W*p-w*u/2,hz-h*u,w*u,h*u));
  for(const [w,h] of [[78,38],[56,66],[40,122],[26,134],[14,144]]){x.fillStyle=rgb(stone);x.fillRect(cx-w*u/2,hz-h*u,w*u,h*u);x.fillStyle=rgb(shade);x.fillRect(cx+w*.18*u,hz-h*u,w*.32*u,h*u)}
  for(let i=-1;i<2;i++)x.fillRect(cx+(i*9-6)*u,hz-114*u,3*u,108*u);x.fillStyle=rgb(stone);x.fillRect(cx-1.5*u,hz-172*u,3*u,30*u)}};
+// Cities without a landmark of their own get a hill and a row of plain buildings.
+const plain=({cx,hz,u,stone,shade,far})=>{x.fillStyle=rgb(far);x.beginPath();x.moveTo(cx-230*u,hz);x.quadraticCurveTo(cx-40*u,hz-120*u,cx+190*u,hz);x.fill();
+ for(const [o,w,h] of [[-78,34,48],[-40,30,74],[-4,36,96],[36,30,62],[72,36,42]]){x.fillStyle=rgb(stone);x.fillRect(cx+(o-w/2)*u,hz-h*u,w*u,h*u);x.fillStyle=rgb(shade);x.fillRect(cx+(o+w*.2)*u,hz-h*u,w*.3*u,h*u);for(let y=h-10;y>12;y-=13)x.fillRect(cx+(o-w*.34)*u,hz-y*u,w*.4*u,3*u)}};
 const FLAT={Nairobi:1,Tokyo:1,Sydney:1,'New York':1};
 function skyline(hz,top,low){
- const u=Math.min(W/760,H/420),far=mc(low,top,.45),near=mc(top,[8,24,30],.55),stone=mc([240,244,240],top,.25),shade=mc(stone,top,.45),n=city()[0],flat=FLAT[n];
+ const u=Math.min(W/760,H/420),far=mc(low,top,.45),near=mc(top,[8,24,30],.55),stone=mc([240,244,240],top,.25),shade=mc(stone,top,.45),n=id(city()),flat=FLAT[n];
  x.fillStyle=rgb(far);for(let i=0;i<26;i++){const h=(14+((i*37)%23))*u;x.fillRect(i*W/25-10,hz-h-8*u,W/25+2,h+10*u)}
- MARK[n]({cx:W*.6,hz,u,near,stone,shade,far,top,low});
+ (MARK[n]||plain)({cx:W*.6,hz,u,near,stone,shade,far,top,low});
  [[.02,70,44],[.12,84,34],[.23,66,48],[.33,58,38],[.79,72,40],[.89,90,50]].forEach(([p,w,h],i)=>{if(n==='Lisbon'&&i>2||n==='Sydney'&&i<4)h*=.5;else if(flat)h*=[1.2,.8,1.35,.7,1.3,1][i];
   x.fillStyle=rgb(near);x.fillRect(W*p-w*u/2,hz-h*u,w*u,h*u+2);if(!flat){x.beginPath();x.moveTo(W*p-w*u/2-3,hz-h*u);x.lineTo(W*p-w*u*.3,hz-(h+12)*u);x.lineTo(W*p+w*u*.3,hz-(h+12)*u);x.lineTo(W*p+w*u/2+3,hz-h*u);x.fill()}
   x.fillStyle='rgba(255,214,190,.85)';for(let a=0;a<5;a++)for(let b=0;b<2;b++)if((a*3+b*5+i*7)%4<2&&h>30)x.fillRect(W*p+(-w*.38+a*w*.17)*u,hz-(h-8-b*15)*u,4*u,7*u)});
@@ -255,7 +337,7 @@ function draw(ms){
  snow?x.fill():x.stroke();
 }
 const ro=new ResizeObserver(size);ro.observe(cv);
-function start(d){Object.assign(S,d||{});show();size();if(still)setInterval(()=>draw(performance.now()),200);else requestAnimationFrame(function loop(m){draw(m);requestAnimationFrame(loop)})}
+function start(d){Object.assign(S,d||{});list();show();load(city());size();if(still)setInterval(()=>draw(performance.now()),200);else requestAnimationFrame(function loop(m){draw(m);requestAnimationFrame(loop)})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...S}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
