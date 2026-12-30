@@ -1,5 +1,16 @@
 # How it works
 
+| File | Holds |
+|---|---|
+| `index.html` | the page and its styles, shared helpers, cities, state, weather and controls |
+| `sound.js` | everything you hear, as `Sound` |
+| `visualization.js` | everything drawn on the canvas, as `Visualization` |
+
+They are plain scripts, not modules, so the page also works when `index.html` is
+opened straight from a folder. The first script in `index.html` must run before
+the two files, because they use its helpers and state. `Sound` never touches the
+page. The picture asks `Sound.started()` for the notes that have just begun.
+
 State lives in `S` in `index.html`: city, temperature `t` (°C), wind `w` (m/s),
 rain `r` (mm/h), volume and the layer switches. `S.follow` is true while the sliders track the
 city's weather, and `S.found` holds the cities added by search.

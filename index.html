@@ -78,97 +78,19 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:#ff9d84;cursor:po
 <p class="foot">Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), rounded to fit the sliders. It comes from weather models, not from a station in the city. City search uses <a href="https://www.geonames.org/">GeoNames</a>. The seasons are invented. No sound on an iPhone? Turn off silent mode.</p>
 </section>
 <script>
-{
+/* ---------- shared by all the code: helpers, cities and state ---------- */
 const $=i=>document.getElementById(i), R=Math.random, mix=(a,b,k)=>a+(b-a)*k, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 // name, lat, lon, temperature, gust m/s, rain mm/h, key (semitones from D), label side
 // The weather here is a snapshot from the morning of 30 December 2026, used only when live weather can't be loaded.
 // Cities found by search also have an id and a region, and no snapshot.
 const CITIES=[['Helsinki',60.2,24.9,3,9,0,0,1],['Lisbon',38.7,-9.1,10,6,0,-3,-1],['Nairobi',-1.3,36.8,25,8,0,3,1],['New York',40.7,-74,3,11,.5,-4,-1],['Reykjavík',64.1,-21.9,1,9,0,-2,-1],['Sydney',-33.9,151.2,23,12,0,1,-1],['Tokyo',35.7,139.7,8,4,0,5,-1],['Tromsø',69.6,19,-1,4,0,2,1]];
-const KEYS=['D','E♭','E','F','F♯','G','A♭','A','B♭','B','C','C♯'];
-const PRE=[['Live weather',0,0,0],['January freeze',-18,2,0],['First snow',-1,4,2.5],['Autumn storm',7,21,6.5],['Midsummer night',19,2,0]];
-// Semitones from the city's key note (Helsinki: D3). Every mood shares it, so changes glide.
-const MOODS=[
- {max:-8,name:'Frozen and bare',scale:[0,3,7,10],chords:[[-12,-5,0,7],[-16,-4,3,7],[-12,-5,2,7],[-7,0,5,8]]},
- {max:6,name:'Cool and wistful',scale:[0,2,3,7,9,10],chords:[[-12,3,7,10,14],[-7,-3,0,2],[-9,7,10,14],[-14,-2,2,7]]},
- {max:16,name:'Mild and open',scale:[0,2,4,7,9],chords:[[-12,0,4,9,14],[-15,-3,0,4,7],[-7,-3,2,7],[-17,-5,0,2,7]]},
- {max:99,name:'Warm and luminous',scale:[0,2,4,6,7,9,11],chords:[[-12,4,7,11,14],[-12,2,6,9,14],[-15,0,4,7,11],[-8,7,11,14]]}];
 const S={city:'Helsinki',t:3,w:9,r:0,v:70,pad:true,wind:true,rain:true,gust:true,follow:true,found:[]};  // follow: the sliders track the city's weather
 const id=c=>c[8]||c[0], places=()=>[...CITIES,...S.found], city=()=>places().find(c=>id(c)===S.city)||CITIES[0];
-const mood=()=>MOODS.find(m=>S.t<m.max), hz=n=>146.83*2**((n+city()[6])/12);
-
-/* ---------- sound ---------- */
-let ac,N={},on=false,timer,chord=0,group,next={c:0,p:0,d:0},step=4,events=[],stopT;
-const glide=(p,v,k=.4)=>p.setTargetAtTime(v,ac.currentTime,k);
-function gain(v,to){const g=ac.createGain();g.gain.value=v;if(to)g.connect(to);return g}
-function build(){
- ac=new (window.AudioContext||window.webkitAudioContext)();
- const lim=ac.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=6;lim.connect(ac.destination);
- N.out=gain(0,lim);
- const sr=ac.sampleRate,ir=ac.createBuffer(2,sr*5,sr);
- for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<d.length;i++){const k=i/d.length;lp+=(R()*2-1-lp)*mix(.6,.08,k);d[i]=lp*(1-k)**3}}
- const cv=ac.createConvolver();cv.buffer=ir;cv.connect(gain(.9,N.out));
- for(const [k,dry,wet] of [['pad',.8,.5],['wind',.7,.7],['rain',.6,.8]]){N[k]=gain(1);N[k].connect(gain(dry,N.out));N[k].connect(gain(wet,cv))}
- N.lp=ac.createBiquadFilter();N.lp.type='lowpass';N.lp.Q.value=.6;N.lp.connect(N.pad);
- const nb=ac.createBuffer(1,sr*6,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=R()*2-1;
- const noise=(type,f,q,to)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=gain(0,to);s.buffer=nb;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;s.connect(b);b.connect(g);s.start(0,R()*5);return{b,g}};
- N.gust=noise('bandpass',350,1.4,N.wind);N.hiss=noise('highpass',5200,.5,N.rain);
- apply();
-}
-function voice(type,f,g,to,t,end,det=0){const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.detune.value=det;const a=gain(g,to);o.connect(a);o.start(t);if(end)o.stop(end);return o}
-function playChord(t){
- const m=mood(),c=m.chords[chord++%4];
- if(group){group.g.gain.cancelScheduledValues(t);group.g.gain.setTargetAtTime(0,t,1.5);group.o.forEach(o=>o.stop(t+10))}
- const g=gain(0,N.lp),o=[];g.gain.setTargetAtTime(.13,t,1.6);
- c.forEach((n,i)=>{const f=hz(n);if(!i)o.push(voice('sine',f,1.1,g,t));for(const d of [-7,6])o.push(voice(i?'sawtooth':'triangle',f,i?.32:.6,g,t,0,d+R()*3))});
- group={g,o};
-}
-function bell(f,t,vol,dec,to,pan,fall){
- const p=ac.createStereoPanner?ac.createStereoPanner():gain(1);if(p.pan)p.pan.value=pan;p.connect(to);
- const g=gain(0,p);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+(dec>1?.02:.004));g.gain.exponentialRampToValueAtTime(.0001,t+dec);
- const o=voice('sine',f,1,g,t,t+dec+.1);if(fall)o.frequency.exponentialRampToValueAtTime(f*.82,t+dec);
- if(dec>1){const h=gain(0,g);h.gain.setValueAtTime(.35,t);h.gain.exponentialRampToValueAtTime(.001,t+.35);voice('sine',f*3,1,h,t,t+.4)}
-}
-const note=i=>{const s=mood().scale,l=s.length;return s[((i%l)+l)%l]+12*Math.floor(i/l)};
-// The wind swells and fades between -1 and 1. Two slow waves keep it irregular.
-const swell=t=>Math.sin(t*.37)*Math.sin(t*.13+1);
-function tick(){
- const now=ac.currentTime,ahead=now+(document.hidden?2:.25);
- for(const k in next)if(next[k]<now)next[k]=now+.05;
- while(next.c<ahead){playChord(next.c);next.c+=mix(12,7,S.w/25)}
- while(next.p<ahead){
-  const l=mood().scale.length,k=S.gust?swell(next.p)*Math.min(1,S.w/9):0;  // k: how hard this gust pushes the melody
-  const pull=S.gust?(l+k*l-step)*.28:0;                                     // up the scale in a gust, back down after it
-  step=clamp(Math.round(step+(R()-.5)*mix(3,6,S.w/25)+pull),0,l*2);
-  const pan=(R()*2-1)*mix(.2,.9,S.w/25),vol=mix(.13,.075,S.w/25)*(.6+R()*.5)*(1+k*.4);
-  bell(hz(note(step)+12),next.p,vol,mix(3.6,1.4,S.w/25),N.wind,pan);
-  if(S.wind)events.push({t:next.p,k:'note',x:.5+pan*.48,y:1-step/(l*2)});
-  const base=mix(2.6,.24,(S.w/25)**.6);next.p+=base/2**(k*1.4)*(R()<.22?2:R()<.2?.5:1);
- }
- while(next.d<ahead){
-  if(!S.r){next.d+=.25;continue}
-  const snow=S.t<1,pan=R()*1.8-.9,l=mood().scale.length;
-  bell(hz(note(Math.floor(R()*l*2))+(snow?36:24)),next.d,snow?.03:.05+R()*.05,snow?2.2:.13,N.rain,pan,!snow);
-  if(S.rain)events.push({t:next.d,k:'drop',x:R(),y:R()});
-  next.d+=-Math.log(1-R())/(snow?.5+S.r*.5:.8+S.r*1.9);
- }
- const gust=.55+.45*swell(now);
- glide(N.gust.g.gain,(S.w/25)**1.4*.32*gust,.8);glide(N.gust.b.frequency,mix(220,900,S.w/25)*(.7+gust*.6),.9);
- glide(N.lp.frequency,mix(420,1900,(S.t+20)/50)*(1+gust*S.w/40),1);
-}
-function apply(){
- if(!ac)return;
- for(const k of ['pad','wind','rain'])glide(N[k].gain,S[k]?1:0,.25);
- glide(N.hiss.g.gain,S.t<1?S.r*.0012:S.r*.006,.6);
- if(on)glide(N.out.gain,(S.v/100)**1.6*1.3,.15);
-}
-async function toggle(){
- clearTimeout(stopT);
- if(on){on=false;clearInterval(timer);glide(N.out.gain,0,.25);stopT=setTimeout(()=>ac.suspend(),1500)}
- else try{if(!ac)build();await ac.resume();on=true;apply();tick();timer=setInterval(tick,90)}
- catch(e){on=false;$('mood').textContent='This browser blocked the sound. Press play again.';return}
- $('play').textContent=on?'Stop':'Play';$('play').setAttribute('aria-pressed',on);show();
-}
-
+</script>
+<script src="sound.js"></script>
+<script src="visualization.js"></script>
+<script>
+{
 /* ---------- weather ---------- */
 const WX={},REFRESH=15*60e3,FRESH=75*60e3;  // WX: per city id, {t,w,r: exact values, at: ms, tz, tried: ms, state}
 async function getJSON(url){
@@ -210,23 +132,25 @@ setInterval(()=>{const q=WX[S.city];if(q&&Date.now()-q.tried>=REFRESH)load(city(
 
 /* ---------- controls ---------- */
 const esc=v=>String(v).replace(/[&<>"]/g,m=>`&#${m.charCodeAt(0)};`), say=(i,v)=>{if($(i).textContent!==v)$(i).textContent=v};
+const KEYS=['D','E♭','E','F','F♯','G','A♭','A','B♭','B','C','C♯'];
+const PRE=[['Live weather',0,0,0],['January freeze',-18,2,0],['First snow',-1,4,2.5],['Autumn storm',7,21,6.5],['Midsummer night',19,2,0]];
 let last,lastKey;
 function show(){
  $('temp').value=S.t;$('wind').value=S.w;$('rain').value=S.r;$('vol').value=S.v;
  $('padOn').checked=S.pad;$('windOn').checked=S.wind;$('rainOn').checked=S.rain;$('gustOn').checked=S.gust;
  $('tOut').textContent=String(S.t).replace('-','−')+'°';$('wOut').textContent=S.w+' m/s';$('rOut').textContent=S.r?S.r+' mm/h':'Dry';$('vOut').textContent=S.v+'%';
- const m=mood(),c=city(),h=home(c),q=WX[id(c)]||{};PRE[0]=h||['Live weather'];
+ const m=Sound.mood(),c=city(),h=home(c),q=WX[id(c)]||{};PRE[0]=h||['Live weather'];
  $('city').value=id(c);$('head').textContent=c[0]+' weather music';
  $('fc').textContent=`Key of ${KEYS[(c[6]+12)%12]}. Pick a city on the map or in the list.`;
  say('wx',report(c));$('retry').hidden=!(q.state==='failed'||q.at&&!fresh(q)&&q.state!=='loading');
  $('dots').innerHTML=dots().map(q=>{const [X,Y]=at(q),on=q===c,[A,B]=at(c),hide=!on&&c[8]&&Math.abs(Y-B)<26&&Math.max(X,X+q[7]*110)>Math.min(A,A+c[7]*130)-16&&Math.min(X,X+q[7]*110)<Math.max(A,A+c[7]*130)+16;return `<g class="${on?'sel':''}">${on?`<circle cx="${X}" cy="${Y}" r="13" fill="none" stroke="#ff9d84" stroke-width="3"/>`:''}<circle cx="${X}" cy="${Y}" r="6.5" fill="${on?'#ff9d84':'#f2f7f6'}"/><text x="${X+q[7]*18}" y="${Y+(q[0]==='Tromsø'?1:q[0]==='Helsinki'?13:8)}" text-anchor="${q[7]>0?'start':'end'}">${hide?'':esc(q[0])}</text></g>`}).join('');
  const w=S.w<4?'barely a breeze':S.w<11?'a steady wind':S.w<18?'a restless wind':'a full gale',r=!S.r?'dry air':S.t<1?'snow falling':S.r<2?'light rain':S.r<5?'steady rain':'a downpour';
- $('mood').textContent=on?`${m.name}, with ${w} and ${r}.`:'Press play, then change the weather.';
- if(last&&(last!==m||lastKey!==c[6])&&ac)next.c=Math.min(next.c,ac.currentTime+.3);last=m;lastKey=c[6];
+ $('mood').textContent=Sound.on?`${m.name}, with ${w} and ${r}.`:'Press play, then change the weather.';
+ if(last&&(last!==m||lastKey!==c[6]))Sound.hurry();last=m;lastKey=c[6];
  const held=$('presets').contains(document.activeElement)&&document.activeElement.id;
  $('presets').innerHTML=PRE.map((p,i)=>`<button ${i||h?'':'disabled '}data-i="${i}" id="p${i}" aria-pressed="${p[1]===S.t&&p[2]===S.w&&p[3]===S.r}">${p[0]}</button>`).join('');
  if(held)$(held).focus();
- apply();
+ Sound.apply();
 }
 for(const [id,k] of [['temp','t'],['wind','w'],['rain','r'],['vol','v']])$(id).addEventListener('input',e=>{S[k]=+e.target.value;if(k!=='v')S.follow=false;show()});
 for(const [id,k] of [['padOn','pad'],['windOn','wind'],['rainOn','rain'],['gustOn','gust']])$(id).addEventListener('change',e=>{S[k]=e.target.checked;show()});
@@ -256,88 +180,13 @@ function choose(h){
  if(!c){c=[h.name,h.latitude,h.longitude,null,null,null,keyOf(h.latitude,h.longitude),h.longitude>15?-1:1,'g'+h.id,[h.admin1!==h.name&&h.admin1,h.country].filter(Boolean).join(', ')];S.found.push(c);list()}
  $('found').replaceChildren();say('foundNote','');$('q').value='';pick(id(c));$('city').focus();
 }
-$('play').addEventListener('click',toggle);
+$('play').addEventListener('click',async()=>{
+ try{await Sound.toggle()}catch(e){$('mood').textContent='This browser blocked the sound. Press play again.';return}
+ $('play').textContent=Sound.on?'Stop':'Play';$('play').setAttribute('aria-pressed',Sound.on);show();
+});
 
-/* ---------- picture ---------- */
-const cv=$('scene'),x=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let W=0,H=0,P={t:3,w:8,r:.5},rings=[],phase=0,prev=0;
-const flakes=Array.from({length:220},()=>({x:R(),y:R(),z:.4+R()*.6}));
-const SKY=[[-20,[14,38,66],[126,182,204]],[3,[18,58,70],[150,184,178]],[12,[24,84,104],[226,196,160]],[30,[62,70,120],[255,148,112]]];
-const rgb=(c,a=1)=>`rgba(${c.map(Math.round)},${a})`,mc=(a,b,k)=>a.map((v,i)=>mix(v,b[i],k));
-function sky(t){let i=0;while(i<SKY.length-2&&t>SKY[i+1][0])i++;const a=SKY[i],b=SKY[i+1],k=clamp((t-a[0])/(b[0]-a[0]),0,1);return[mc(a[1],b[1],k),mc(a[2],b[2],k)]}
-function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);if(still)draw(0)}
-function dome(cx,y,r){x.beginPath();x.moveTo(cx-r,y);x.bezierCurveTo(cx-r,y-r*1.1,cx-r*.35,y-r*1.35,cx,y-r*1.7);x.bezierCurveTo(cx+r*.35,y-r*1.35,cx+r,y-r*1.1,cx+r,y);x.fill();x.fillRect(cx-r*.06,y-r*2.3,r*.12,r*.7)}
-const poly=(...p)=>{x.beginPath();for(let i=0;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.fill()};
-// Each landmark is drawn around cx, standing on the waterline hz, in units of u.
-const MARK={
-Helsinki({cx,hz,u,near,stone,shade,top}){
- const roof=mc([70,128,116],top,.35);
- x.fillStyle=rgb(near);x.fillRect(cx-104*u,hz-26*u,208*u,28*u);
- x.fillStyle=rgb(stone);x.fillRect(cx-74*u,hz-74*u,148*u,48*u);x.fillStyle=rgb(shade);x.fillRect(cx+38*u,hz-74*u,36*u,48*u);
- for(const s of [-58,58]){x.fillStyle=rgb(s<0?stone:shade);x.fillRect(cx+(s-11)*u,hz-94*u,22*u,22*u);x.fillStyle=rgb(roof);dome(cx+s*u,hz-93*u,12*u)}
- x.fillStyle=rgb(stone);x.fillRect(cx-25*u,hz-124*u,50*u,52*u);x.fillStyle=rgb(shade);x.fillRect(cx+8*u,hz-124*u,17*u,52*u);
- for(let i=0;i<5;i++)x.fillRect(cx+(-20+i*8)*u,hz-116*u,3*u,28*u);
- x.fillStyle=rgb(roof);dome(cx,hz-123*u,27*u);
- x.fillStyle=rgb(stone);x.beginPath();x.moveTo(cx-38*u,hz-70*u);x.lineTo(cx,hz-88*u);x.lineTo(cx+38*u,hz-70*u);x.fill();
- x.fillStyle=rgb(shade);for(let i=0;i<6;i++)x.fillRect(cx+(-32+i*11.6)*u,hz-66*u,5*u,40*u);
-},
-'Tromsø'({cx,hz,u,stone,shade,far}){x.fillStyle=rgb(far);poly(0,hz,W*.18,hz-120*u,W*.34,hz-60*u,W*.5,hz-138*u,W*.72,hz-70*u,W*.88,hz-126*u,W,hz-60*u,W,hz);
- x.fillStyle=rgb(stone);poly(W*.5-24*u,hz-114*u,W*.5,hz-138*u,W*.5+26*u,hz-117*u,W*.5+8*u,hz-122*u,W*.5-6*u,hz-112*u);
- for(let i=5;i>=0;i--){const h=(98-i*9)*u,o=i*15*u;x.fillStyle=rgb(i%2?shade:stone);poly(cx+o-46*u,hz,cx+o,hz-h,cx+o+46*u,hz)}
- x.fillStyle='rgba(255,214,190,.9)';poly(cx-24*u,hz,cx,hz-66*u,cx+24*u,hz);x.fillStyle=rgb(shade);x.fillRect(cx-1.5*u,hz-66*u,3*u,66*u);x.fillRect(cx-12*u,hz-34*u,24*u,3*u)},
-'Reykjavík'({cx,hz,u,stone,shade,far}){x.fillStyle=rgb(far);poly(0,hz,W*.08,hz-58*u,W*.38,hz-70*u,W*.52,hz-40*u,W,hz-20*u,W,hz);
- for(let i=9;i>0;i--){const h=(20+(10-i)**1.75*1.9)*u;x.fillStyle=rgb(stone);x.fillRect(cx-i*8.5*u,hz-h,8.5*u,h);x.fillStyle=rgb(shade);x.fillRect(cx+(i-1)*8.5*u,hz-h,8.5*u,h)}
- x.fillStyle=rgb(stone);x.fillRect(cx-13*u,hz-138*u,26*u,138*u);x.fillStyle=rgb(shade);x.fillRect(cx+3*u,hz-138*u,10*u,138*u);x.fillStyle=rgb(stone);poly(cx-13*u,hz-137*u,cx,hz-164*u,cx+13*u,hz-137*u);x.fillStyle=rgb(shade);x.fillRect(cx-3*u,hz-122*u,6*u,40*u)},
-Lisbon({cx,hz,u,top,far}){const red=mc([214,84,66],top,.2),a=W*.4,b=W*.8,d=hz-46*u,t=hz-140*u;x.strokeStyle=rgb(red);x.fillStyle=rgb(red);x.lineWidth=3*u;
- x.beginPath();x.moveTo(a-W*.22,d);x.quadraticCurveTo(a-W*.05,d-14*u,a,t);x.quadraticCurveTo((a+b)/2,d+38*u,b,t);x.quadraticCurveTo(b+W*.05,d-14*u,b+W*.22,d);x.stroke();
- x.lineWidth=1;x.beginPath();for(let i=1;i<20;i++){const k=i/20,X=a+(b-a)*k,y=(1-k)**2*t+2*k*(1-k)*(d+38*u)+k*k*t;x.moveTo(X,y);x.lineTo(X,d)}x.stroke();
- x.fillRect(a-W*.22,d,b-a+W*.44,6*u);for(const q of [a,b])for(const o of [-8,4])x.fillRect(q+o*u,t,4*u,hz-t);for(const q of [a,b])for(let i=0;i<4;i++)x.fillRect(q-8*u,t+(i*32)*u,16*u,4*u)},
-Nairobi({cx,hz,u,stone,shade,near}){x.fillStyle=rgb(stone);x.fillRect(cx-21*u,hz-132*u,42*u,132*u);x.fillStyle=rgb(shade);x.fillRect(cx+7*u,hz-132*u,14*u,132*u);for(let i=0;i<12;i++)x.fillRect(cx-21*u,hz-(12+i*10)*u,42*u,2.5*u);
- x.fillStyle=rgb(shade);poly(cx-29*u,hz-140*u,cx+29*u,hz-140*u,cx+21*u,hz-128*u,cx-21*u,hz-128*u);x.fillStyle=rgb(stone);poly(cx-29*u,hz-141*u,cx,hz-154*u,cx+29*u,hz-141*u);x.fillRect(cx-1*u,hz-172*u,2*u,20*u);
- x.fillStyle=rgb(shade);poly(cx+38*u,hz,cx+66*u,hz-56*u,cx+94*u,hz);
- x.fillStyle=rgb(near);for(const [q,z] of [[-92,1],[-140,.75],[130,.9]]){x.fillRect(cx+(q-2*z)*u,hz-36*z*u,4*z*u,36*z*u);for(const [o,h,w] of [[0,44,34],[-14,37,24],[16,38,24]]){x.beginPath();x.ellipse(cx+(q+o*z)*u,hz-h*z*u,w*z*u,7*z*u,0,0,7);x.fill()}}},
-Tokyo({cx,hz,u,stone,far,top}){x.fillStyle=rgb(far);x.beginPath();x.moveTo(W*.02,hz);x.quadraticCurveTo(W*.2,hz-50*u,W*.27,hz-122*u);x.lineTo(W*.33,hz-122*u);x.quadraticCurveTo(W*.4,hz-50*u,W*.58,hz);x.fill();
- x.fillStyle=rgb(stone);poly(W*.27,hz-122*u,W*.33,hz-122*u,W*.358,hz-88*u,W*.335,hz-98*u,W*.31,hz-84*u,W*.285,hz-98*u,W*.243,hz-86*u);
- const red=mc([232,92,64],top,.12);x.strokeStyle=rgb(red);x.fillStyle=rgb(red);x.lineWidth=3*u;const w=y=>(5+33*(1-y/150)**2.4)*u;
- x.beginPath();for(const q of [-1,1])for(let y=0;y<=150;y+=5)y?x.lineTo(cx+q*w(y),hz-y*u):x.moveTo(cx+q*w(0),hz);x.stroke();x.lineWidth=1.5*u;x.beginPath();for(let y=0;y<140;y+=14){x.moveTo(cx-w(y),hz-y*u);x.lineTo(cx+w(y+14),hz-(y+14)*u);x.moveTo(cx+w(y),hz-y*u);x.lineTo(cx-w(y+14),hz-(y+14)*u)}x.stroke();
- x.fillRect(cx-1.5*u,hz-174*u,3*u,28*u);x.fillStyle=rgb(stone);x.fillRect(cx-17*u,hz-76*u,34*u,11*u);x.fillRect(cx-9*u,hz-126*u,18*u,7*u)},
-Sydney({cx,hz,u,stone,shade,near,far}){const a=W*.05,b=W*.44,m=(a+b)/2;x.strokeStyle=rgb(near);x.lineWidth=4*u;x.beginPath();x.moveTo(a,hz-34*u);x.quadraticCurveTo(m,hz-196*u,b,hz-34*u);x.moveTo(a,hz-22*u);x.quadraticCurveTo(m,hz-160*u,b,hz-22*u);x.stroke();
- x.lineWidth=1.6*u;x.beginPath();for(let i=1;i<16;i++){const k=i/16,X=a+(b-a)*k,q=2*k*(1-k);x.moveTo(X,hz-34*u-q*162*u);x.lineTo(X,hz-34*u)}x.stroke();x.fillStyle=rgb(near);x.fillRect(0,hz-38*u,b+30*u,7*u);for(const q of [a,b])x.fillRect(q-9*u,hz-62*u,18*u,62*u);
- x.fillStyle=rgb(shade);x.fillRect(cx-92*u,hz-16*u,196*u,18*u);
- for(const [o,h,w,f] of [[-62,50,44,1],[-34,78,54,1],[0,98,62,1],[52,66,50,-1],[84,42,36,-1]]){const X=cx+o*u;x.fillStyle=rgb(f>0?stone:shade);x.beginPath();x.moveTo(X-f*w*.5*u,hz-15*u);x.quadraticCurveTo(X-f*w*.35*u,hz-h*.75*u,X+f*w*.5*u,hz-h*u);x.quadraticCurveTo(X+f*w*.42*u,hz-h*.4*u,X+f*w*.12*u,hz-15*u);x.fill()}},
-'New York'({cx,hz,u,stone,shade,far}){x.fillStyle=rgb(far);[[.05,30,86],[.1,26,112],[.17,36,74],[.24,24,128],[.3,34,92],[.38,28,116],[.45,36,80],[.72,30,120],[.78,36,88],[.85,24,134],[.92,34,98]].forEach(([p,w,h])=>x.fillRect(W*p-w*u/2,hz-h*u,w*u,h*u));
- for(const [w,h] of [[78,38],[56,66],[40,122],[26,134],[14,144]]){x.fillStyle=rgb(stone);x.fillRect(cx-w*u/2,hz-h*u,w*u,h*u);x.fillStyle=rgb(shade);x.fillRect(cx+w*.18*u,hz-h*u,w*.32*u,h*u)}
- for(let i=-1;i<2;i++)x.fillRect(cx+(i*9-6)*u,hz-114*u,3*u,108*u);x.fillStyle=rgb(stone);x.fillRect(cx-1.5*u,hz-172*u,3*u,30*u)}};
-// Cities without a landmark of their own get a hill and a row of plain buildings.
-const plain=({cx,hz,u,stone,shade,far})=>{x.fillStyle=rgb(far);x.beginPath();x.moveTo(cx-230*u,hz);x.quadraticCurveTo(cx-40*u,hz-120*u,cx+190*u,hz);x.fill();
- for(const [o,w,h] of [[-78,34,48],[-40,30,74],[-4,36,96],[36,30,62],[72,36,42]]){x.fillStyle=rgb(stone);x.fillRect(cx+(o-w/2)*u,hz-h*u,w*u,h*u);x.fillStyle=rgb(shade);x.fillRect(cx+(o+w*.2)*u,hz-h*u,w*.3*u,h*u);for(let y=h-10;y>12;y-=13)x.fillRect(cx+(o-w*.34)*u,hz-y*u,w*.4*u,3*u)}};
-const FLAT={Nairobi:1,Tokyo:1,Sydney:1,'New York':1};
-function skyline(hz,top,low){
- const u=Math.min(W/760,H/420),far=mc(low,top,.45),near=mc(top,[8,24,30],.55),stone=mc([240,244,240],top,.25),shade=mc(stone,top,.45),n=id(city()),flat=FLAT[n];
- x.fillStyle=rgb(far);for(let i=0;i<26;i++){const h=(14+((i*37)%23))*u;x.fillRect(i*W/25-10,hz-h-8*u,W/25+2,h+10*u)}
- (MARK[n]||plain)({cx:W*.6,hz,u,near,stone,shade,far,top,low});
- [[.02,70,44],[.12,84,34],[.23,66,48],[.33,58,38],[.79,72,40],[.89,90,50]].forEach(([p,w,h],i)=>{if(n==='Lisbon'&&i>2||n==='Sydney'&&i<4)h*=.5;else if(flat)h*=[1.2,.8,1.35,.7,1.3,1][i];
-  x.fillStyle=rgb(near);x.fillRect(W*p-w*u/2,hz-h*u,w*u,h*u+2);if(!flat){x.beginPath();x.moveTo(W*p-w*u/2-3,hz-h*u);x.lineTo(W*p-w*u*.3,hz-(h+12)*u);x.lineTo(W*p+w*u*.3,hz-(h+12)*u);x.lineTo(W*p+w*u/2+3,hz-h*u);x.fill()}
-  x.fillStyle='rgba(255,214,190,.85)';for(let a=0;a<5;a++)for(let b=0;b<2;b++)if((a*3+b*5+i*7)%4<2&&h>30)x.fillRect(W*p+(-w*.38+a*w*.17)*u,hz-(h-8-b*15)*u,4*u,7*u)});
-}
-function draw(ms){
- const dt=Math.min(.05,(ms-prev)/1000||0);prev=ms;
- for(const [a,b] of [['t','t'],['w','w'],['r','r']])P[a]=still?S[b]:mix(P[a],S[b],.04);
- const [top,low]=sky(P.t),hz=H*.68;let g=x.createLinearGradient(0,0,0,hz);g.addColorStop(0,rgb(top));g.addColorStop(1,rgb(low));x.fillStyle=g;x.fillRect(0,0,W,hz+2);
- skyline(hz,top,low);
- g=x.createLinearGradient(0,hz,0,H);g.addColorStop(0,rgb(mc(low,top,.5)));g.addColorStop(1,rgb(mc(top,[8,26,32],.55)));x.fillStyle=g;x.fillRect(0,hz,W,H-hz);
- phase+=dt*(.4+P.w*.12);
- for(let i=0;i<9;i++){const k=i/8,y=hz+6+(H-hz)*k**1.4,amp=(1+P.w*.42*(1+.7*(ac&&on?swell(ac.currentTime):0)))*(.25+k*.9);x.beginPath();for(let q=0;q<=W+12;q+=12){const v=y+Math.sin(q*(.03-.014*k)+phase*(1+k)+i*2)*amp+Math.sin(q*.011-phase*.7+i)*amp*.6;q?x.lineTo(q,v):x.moveTo(q,v)}x.strokeStyle=rgb(mc(low,[255,255,255],.3),.16+k*.14);x.lineWidth=1+k*1.6;x.stroke()}
- if(ac&&on){const now=ac.currentTime;events=events.filter(e=>{if(e.t>now)return true;if(now-e.t<1)rings.push({...e,a:0});return false})}
- rings=rings.filter(r=>(r.a+=still?.05:dt/(r.k==='note'?2.6:1.1))<1);
- for(const r of rings){const y=hz+12+(H-hz-16)*r.y,s=(r.k==='note'?70:20)*(.4+r.y)*Math.sqrt(r.a);x.strokeStyle=r.k==='note'?`rgba(255,190,170,${(1-r.a)*.95})`:`rgba(255,255,255,${(1-r.a)*.6})`;x.lineWidth=r.k==='note'?2.5:1.2;x.beginPath();x.ellipse(r.x*W,y,s,s*.26,0,0,7);x.stroke();
-  if(r.k==='note'&&r.a<.4){x.fillStyle=`rgba(255,226,214,${1-r.a*2.5})`;x.beginPath();x.ellipse(r.x*W,y,7,3,0,0,7);x.fill()}}
- const n=P.r<.05?0:Math.round(clamp(P.r/8,0,1)**.6*flakes.length),snow=S.t<1;x.strokeStyle='rgba(235,246,248,.5)';x.fillStyle='rgba(255,255,255,.85)';x.lineWidth=1.2;x.beginPath();
- for(let i=0;i<n;i++){const f=flakes[i];if(!still){f.y+=dt*(snow?.11:1.3)*f.z;f.x+=dt*P.w*(snow?.012:.022)*f.z;if(f.y>1){f.y=0;f.x=R()}f.x%=1}const X=f.x*W,Y=f.y*H;if(snow){x.moveTo(X,Y);x.arc(X,Y,f.z*2.6,0,7)}else{x.moveTo(X,Y);x.lineTo(X-P.w*.55*f.z,Y-15*f.z)}}
- snow?x.fill():x.stroke();
-}
-const ro=new ResizeObserver(size);ro.observe(cv);
-function start(d){Object.assign(S,d||{});list();show();load(city());size();if(still)setInterval(()=>draw(performance.now()),200);else requestAnimationFrame(function loop(m){draw(m);requestAnimationFrame(loop)})}
+/* ---------- start ---------- */
+function start(d){Object.assign(S,d||{});list();show();load(city());Visualization.start()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...S}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
