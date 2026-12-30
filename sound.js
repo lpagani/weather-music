@@ -44,11 +44,11 @@ function bell(f,t,vol,dec,to,pan,fall){
  const o=voice('sine',f,1,g,t,t+dec+.1);if(fall)o.frequency.exponentialRampToValueAtTime(f*.82,t+dec);
  if(dec>1){const h=gain(0,g);h.gain.setValueAtTime(.35,t);h.gain.exponentialRampToValueAtTime(.001,t+.35);voice('sine',f*3,1,h,t,t+.4)}
 }
-// One soft arp note. Its shared filter opens as the sky clears.
+// One arp note. Its shared filter opens as the sky clears. The sawtooth gives it an edge that the chords don't cover.
 function pluck(f,t,vol,dec,pan){
  const p=ac.createStereoPanner?ac.createStereoPanner():gain(1);if(p.pan)p.pan.value=pan;p.connect(N.alp);
  const g=gain(0,p);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dec);
- voice('triangle',f,1,g,t,t+dec+.05);
+ voice('triangle',f,.8,g,t,t+dec+.05);voice('sawtooth',f,.4,g,t,t+dec+.05);
 }
 const note=i=>{const s=mood().scale,l=s.length;return s[((i%l)+l)%l]+12*Math.floor(i/l)};
 // The wind swells and fades between -1 and 1. Two slow waves keep it irregular.
@@ -76,11 +76,12 @@ function tick(){
  while(next.a<ahead){
   const c=played.findLast(p=>p.t<=next.a);
   if(S.c===null||!c){next.a+=.25;continue}  // no cloud reading, no arp
+  // Warm chords are brighter and fuller, so the arp plays louder and brighter over them.
   if(c!==arpChord){arpChord=c;climb=0}
-  const k=S.c/100,n=c.f.length,i=climb++%(2*n-2),j=i<n?i:2*n-2-i;  // up to the top and back down
+  const k=S.c/100,warm=(S.t+20)/50,n=c.f.length,i=climb++%(2*n-2),j=i<n?i:2*n-2-i;  // up to the top and back down
   if(!i||R()>mix(.08,.3,k)){
    const pan=(i%2?1:-1)*mix(.45,.2,k);
-   pluck(c.f[j],next.a,mix(.135,.19,k)*(i?.75+R()*.25:1)*(.7+.3*Math.sin(next.a*.23)),mix(.7,1.5,k),pan);
+   pluck(c.f[j],next.a,Math.min(.55,mix(.26,.5,k)*mix(.7,1.7,warm))*(i?.75+R()*.25:1)*(.7+.3*Math.sin(next.a*.23)),mix(.7,1.5,k),pan);
    if(S.arp)events.push({t:next.a,k:'arp',x:.5+pan*.48,y:1-j/(n-1)});
   }
   next.a+=mix(.27,.8,k);
@@ -93,7 +94,7 @@ function apply(){
  if(!ac)return;
  for(const k of ['pad','wind','rain','arp'])glide(N[k].gain,S[k]?1:0,.25);
  glide(N.hiss.g.gain,S.t<1?S.r*.0012:S.r*.006,.6);
- if(S.c!==null)glide(N.alp.frequency,mix(3600,750,S.c/100),.6);
+ if(S.c!==null)glide(N.alp.frequency,mix(3600,2100,S.c/100)*mix(1,1.6,(S.t+20)/50),.6);
  if(on)glide(N.out.gain,(S.v/100)**1.6*1.3,.15);
 }
 // Starts or stops the sound. Throws if the browser blocks it.

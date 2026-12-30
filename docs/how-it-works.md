@@ -15,6 +15,12 @@ State lives in `S` in `index.html`: city, temperature `t` (°C), wind `w` (m/s),
 rain `r` (mm/h), cloud cover `c` (%, or null without a reading), volume and the layer switches. `S.follow` is true while the sliders track the
 city's weather, and `S.found` holds the cities added by search.
 
+## Controls
+
+Play, the city, the map and the volume are always visible. The weather sliders,
+the layer switches and the seasons are in "Advanced", a `details` element that
+is closed when the page loads. Closing it doesn't change what plays.
+
 ## Weather
 
 Picking a city calls `load`, which asks Open-Meteo for its current temperature,
@@ -25,6 +31,8 @@ so it is scaled to mm/h. `home` rounds and clamps the values to the sliders, and
 - The sliders stay where they are until the weather arrives.
 - Moving a slider or choosing a season stops the tracking. "Live weather"
   starts it again.
+- While the weather is set by hand, a line under the city says that it isn't live,
+  with a button that goes back. It shows even when "Advanced" is closed.
 - The chosen city reloads every 15 minutes. A change can be heard if the
   sliders are tracking it.
 - Weather older than 75 minutes is no longer called live.
@@ -66,8 +74,9 @@ longer, softer bells and the picture shows snow.
 
 An experiment. It climbs and descends the notes of the chord that is playing,
 over two octaves, and starts again from the bottom at each new chord. Clear sky
-makes it quick and bright. Cloud makes it slower, softer and sparser, with
-longer notes. `played` keeps the latest chords with their start times, so the
+makes it quick and bright. Cloud makes it slower, more muffled and sparser, with
+longer notes. Warm chords are fuller and brighter, so the arp gets louder and
+brighter with temperature to stay audible over them, up to a limit that keeps the peak down. `played` keeps the latest chords with their start times, so the
 arp keeps to the chord that is sounding.
 
 Without a cloud reading the arp rests and the control says "No reading". That
