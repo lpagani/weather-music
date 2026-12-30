@@ -12,7 +12,7 @@ the two files, because they use its helpers and state. `Sound` never touches the
 page. The picture asks `Sound.started()` for the notes that have just begun.
 
 State lives in `S` in `index.html`: city, temperature `t` (°C), wind `w` (m/s),
-rain `r` (mm/h), volume and the layer switches. `S.follow` is true while the sliders track the
+rain `r` (mm/h), cloud cover `c` (%, or null without a reading), volume and the layer switches. `S.follow` is true while the sliders track the
 city's weather, and `S.found` holds the cities added by search.
 
 ## Controls
@@ -24,7 +24,7 @@ is closed when the page loads. Closing it doesn't change what plays.
 ## Weather
 
 Picking a city calls `load`, which asks Open-Meteo for its current temperature,
-wind gusts and precipitation. Precipitation covers the last `interval` seconds,
+wind gusts, precipitation and cloud cover. Precipitation covers the last `interval` seconds,
 so it is scaled to mm/h. `home` rounds and clamps the values to the sliders, and
 `report` writes the line that shows the exact values and their local time.
 
@@ -37,7 +37,7 @@ so it is scaled to mm/h. `home` rounds and clamps the values to the sliders, and
   sliders are tracking it.
 - Weather older than 75 minutes is no longer called live.
 - If loading fails, the eight cities use the snapshot in `CITIES`, and the page
-  says that it isn't live. A searched city has no snapshot, so the sliders stay.
+  says that it isn't live. The snapshot has no cloud cover. A searched city has no snapshot, so the sliders stay.
 
 Search uses Open-Meteo's geocoding API. `keyOf` turns a new city's coordinates
 into a key, so the same place always has the same one. Added cities last until
@@ -70,9 +70,24 @@ pulls the walk upwards and raises the volume. A lull does the opposite.
 Droplets at random intervals, more often in heavier rain. Below 1 °C they become
 longer, softer bells and the picture shows snow.
 
+## Arp (cloud cover)
+
+An experiment. It climbs and descends the notes of the chord that is playing,
+and starts again from its lowest note at each new chord. Its pace (a note every
+0.27 s) and its timbre never change. Clear sky lets it climb two octaves. Cloud
+narrows the range from both ends, to about one octave under full cloud. Warm chords and wind make the
+other layers fuller, so the arp gets louder with both to stay audible, up to a
+limit that keeps the peak down. `played` keeps the latest chords with their
+start times, so the arp keeps to the chord that is sounding.
+
+Without a cloud reading the arp rests and the control says "No reading". That
+happens with the snapshot, or when Open-Meteo leaves the value out. Moving the
+"Cloud cover" slider starts it.
+
 ## Picture
 
 `draw` repaints the canvas from back to front. Melody notes make pink rings:
 left to right is stereo position, and further away is higher pitch. White rings
-are droplets at random positions. `MARK` holds one landmark function per
+are droplets at random positions. Small yellow rings are arp notes, placed like
+the melody's. `MARK` holds one landmark function per
 city, and `plain` draws a neutral skyline for all others.

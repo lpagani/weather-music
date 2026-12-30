@@ -1,8 +1,8 @@
 # Weather music
 
 A browser toy that turns a city's weather into ambient music. Temperature sets
-the harmony, wind drives the melody, and rain adds droplets or snow bells. A
-drawn skyline reacts to every note.
+the harmony, wind drives the melody, rain adds droplets or snow bells, and
+cloud cover sets the arp. A drawn skyline reacts to every note.
 
 ## Run it
 

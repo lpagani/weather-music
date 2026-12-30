@@ -71,8 +71,8 @@ function draw(ms){
  phase+=dt*(.4+P.w*.12);
  for(let i=0;i<9;i++){const k=i/8,y=hz+6+(H-hz)*k**1.4,amp=(1+P.w*.42*(1+.7*(Sound.on?Sound.swell(Sound.now):0)))*(.25+k*.9);x.beginPath();for(let q=0;q<=W+12;q+=12){const v=y+Math.sin(q*(.03-.014*k)+phase*(1+k)+i*2)*amp+Math.sin(q*.011-phase*.7+i)*amp*.6;q?x.lineTo(q,v):x.moveTo(q,v)}x.strokeStyle=rgb(mc(low,[255,255,255],.3),.16+k*.14);x.lineWidth=1+k*1.6;x.stroke()}
  if(Sound.on)for(const e of Sound.started())rings.push({...e,a:0});
- rings=rings.filter(r=>(r.a+=still?.05:dt/(r.k==='note'?2.6:1.1))<1);
- for(const r of rings){const y=hz+12+(H-hz-16)*r.y,s=(r.k==='note'?70:20)*(.4+r.y)*Math.sqrt(r.a);x.strokeStyle=r.k==='note'?`rgba(255,190,170,${(1-r.a)*.95})`:`rgba(255,255,255,${(1-r.a)*.6})`;x.lineWidth=r.k==='note'?2.5:1.2;x.beginPath();x.ellipse(r.x*W,y,s,s*.26,0,0,7);x.stroke();
+ rings=rings.filter(r=>(r.a+=still?.05:dt/(r.k==='note'?2.6:r.k==='arp'?1.4:1.1))<1);
+ for(const r of rings){const y=hz+12+(H-hz-16)*r.y,s=(r.k==='note'?70:r.k==='arp'?32:20)*(.4+r.y)*Math.sqrt(r.a);x.strokeStyle=r.k==='note'?`rgba(255,190,170,${(1-r.a)*.95})`:r.k==='arp'?`rgba(255,226,140,${(1-r.a)*.8})`:`rgba(255,255,255,${(1-r.a)*.6})`;x.lineWidth=r.k==='note'?2.5:1.2;x.beginPath();x.ellipse(r.x*W,y,s,s*.26,0,0,7);x.stroke();
   if(r.k==='note'&&r.a<.4){x.fillStyle=`rgba(255,226,214,${1-r.a*2.5})`;x.beginPath();x.ellipse(r.x*W,y,7,3,0,0,7);x.fill()}}
  const n=P.r<.05?0:Math.round(clamp(P.r/8,0,1)**.6*flakes.length),snow=S.t<1;x.strokeStyle='rgba(235,246,248,.5)';x.fillStyle='rgba(255,255,255,.85)';x.lineWidth=1.2;x.beginPath();
  for(let i=0;i<n;i++){const f=flakes[i];if(!still){f.y+=dt*(snow?.11:1.3)*f.z;f.x+=dt*P.w*(snow?.012:.022)*f.z;if(f.y>1){f.y=0;f.x=R()}f.x%=1}const X=f.x*W,Y=f.y*H;if(snow){x.moveTo(X,Y);x.arc(X,Y,f.z*2.6,0,7)}else{x.moveTo(X,Y);x.lineTo(X-P.w*.55*f.z,Y-15*f.z)}}

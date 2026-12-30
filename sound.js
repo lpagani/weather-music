@@ -1,4 +1,4 @@
-// Everything you hear: harmony, melody, rain and the schedule they share.
+// Everything you hear: harmony, melody, rain, arp and the schedule they share.
 // Uses R, mix, clamp, S and city from index.html. It never touches the page itself.
 const Sound=(()=>{
 // Semitones from the city's key note (Helsinki: D3). Every mood shares it, so changes glide.
@@ -9,7 +9,7 @@ const MOODS=[
  {max:99,name:'Warm and luminous',scale:[0,2,4,6,7,9,11],chords:[[-12,4,7,11,14],[-12,2,6,9,14],[-15,0,4,7,11],[-8,7,11,14]]}];
 const mood=()=>MOODS.find(m=>S.t<m.max), hz=n=>146.83*2**((n+city()[6])/12);
 
-let ac,N={},on=false,timer,chord=0,group,next={c:0,p:0,d:0},step=4,events=[],stopT;
+let ac,N={},on=false,timer,chord=0,group,next={c:0,p:0,d:0,a:0},step=4,events=[],stopT,played=[],climb=0,arpChord;  // played: the latest chords, {t, f: arp notes in Hz}
 const glide=(p,v,k=.4)=>p.setTargetAtTime(v,ac.currentTime,k);
 function gain(v,to){const g=ac.createGain();g.gain.value=v;if(to)g.connect(to);return g}
 function build(){
@@ -19,10 +19,11 @@ function build(){
  const sr=ac.sampleRate,ir=ac.createBuffer(2,sr*5,sr);
  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<d.length;i++){const k=i/d.length;lp+=(R()*2-1-lp)*mix(.6,.08,k);d[i]=lp*(1-k)**3}}
  const cv=ac.createConvolver();cv.buffer=ir;cv.connect(gain(.9,N.out));
- for(const [k,dry,wet] of [['pad',.8,.5],['wind',.7,.7],['rain',.6,.8]]){N[k]=gain(1);N[k].connect(gain(dry,N.out));N[k].connect(gain(wet,cv))}
+ for(const [k,dry,wet] of [['pad',.8,.5],['wind',.7,.7],['rain',.6,.8],['arp',.55,.6]]){N[k]=gain(1);N[k].connect(gain(dry,N.out));N[k].connect(gain(wet,cv))}
  N.lp=ac.createBiquadFilter();N.lp.type='lowpass';N.lp.Q.value=.6;N.lp.connect(N.pad);
  const nb=ac.createBuffer(1,sr*6,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=R()*2-1;
  const noise=(type,f,q,to)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=gain(0,to);s.buffer=nb;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;s.connect(b);b.connect(g);s.start(0,R()*5);return{b,g}};
+ N.alp=ac.createBiquadFilter();N.alp.type='lowpass';N.alp.frequency.value=3700;N.alp.Q.value=.8;N.alp.connect(N.arp);
  N.gust=noise('bandpass',350,1.4,N.wind);N.hiss=noise('highpass',5200,.5,N.rain);
  apply();
 }
@@ -33,12 +34,21 @@ function playChord(t){
  const g=gain(0,N.lp),o=[];g.gain.setTargetAtTime(.13,t,1.6);
  c.forEach((n,i)=>{const f=hz(n);if(!i)o.push(voice('sine',f,1.1,g,t));for(const d of [-7,6])o.push(voice(i?'sawtooth':'triangle',f,i?.32:.6,g,t,0,d+R()*3))});
  group={g,o};
+ // The arp climbs the notes of this chord over two octaves, from the 7th semitone above the key note.
+ const f=[...new Set(c.map(n=>((n-7)%12+12)%12+7))].sort((a,b)=>a-b);
+ played=[...played.slice(-3),{t,f:[...f,...f.map(n=>n+12)].map(hz)}];
 }
 function bell(f,t,vol,dec,to,pan,fall){
  const p=ac.createStereoPanner?ac.createStereoPanner():gain(1);if(p.pan)p.pan.value=pan;p.connect(to);
  const g=gain(0,p);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+(dec>1?.02:.004));g.gain.exponentialRampToValueAtTime(.0001,t+dec);
  const o=voice('sine',f,1,g,t,t+dec+.1);if(fall)o.frequency.exponentialRampToValueAtTime(f*.82,t+dec);
  if(dec>1){const h=gain(0,g);h.gain.setValueAtTime(.35,t);h.gain.exponentialRampToValueAtTime(.001,t+.35);voice('sine',f*3,1,h,t,t+.4)}
+}
+// One arp note. The sawtooth gives it an edge and the shared filter keeps it mellow.
+function pluck(f,t,vol,dec,pan){
+ const p=ac.createStereoPanner?ac.createStereoPanner():gain(1);if(p.pan)p.pan.value=pan;p.connect(N.alp);
+ const g=gain(0,p);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dec);
+ voice('triangle',f,.8,g,t,t+dec+.05);voice('sawtooth',f,.4,g,t,t+dec+.05);
 }
 const note=i=>{const s=mood().scale,l=s.length;return s[((i%l)+l)%l]+12*Math.floor(i/l)};
 // The wind swells and fades between -1 and 1. Two slow waves keep it irregular.
@@ -63,13 +73,26 @@ function tick(){
   if(S.rain)events.push({t:next.d,k:'drop',x:R(),y:R()});
   next.d+=-Math.log(1-R())/(snow?.5+S.r*.5:.8+S.r*1.9);
  }
+ while(next.a<ahead){
+  const c=played.findLast(p=>p.t<=next.a);
+  if(S.c===null||!c){next.a+=.25;continue}  // no cloud reading, no arp
+  // Pace and timbre never change. Cloud narrows the range towards the middle. Warmth and wind make the other layers fuller, so the arp gets louder.
+  if(c!==arpChord){arpChord=c;climb=0}
+  const n=c.f.length,span=Math.max(4,Math.round(n*mix(1,.5,S.c/100))),low=Math.round((n-span)/2),i=climb++%(2*span-2),j=low+(i<span?i:2*span-2-i);  // up to the top and back down
+  if(!i||R()>.08){
+   const pan=(i%2?1:-1)*.45,vol=Math.min(.38,mix(.16,.6,(S.t+20)/50)+.2*S.w/25);
+   pluck(c.f[j],next.a,vol*(i?.75+R()*.25:1)*(.7+.3*Math.sin(next.a*.23)),.7,pan);
+   if(S.arp)events.push({t:next.a,k:'arp',x:.5+pan*.48,y:1-j/(n-1)});
+  }
+  next.a+=.27;
+ }
  const gust=.55+.45*swell(now);
  glide(N.gust.g.gain,(S.w/25)**1.4*.32*gust,.8);glide(N.gust.b.frequency,mix(220,900,S.w/25)*(.7+gust*.6),.9);
  glide(N.lp.frequency,mix(420,1900,(S.t+20)/50)*(1+gust*S.w/40),1);
 }
 function apply(){
  if(!ac)return;
- for(const k of ['pad','wind','rain'])glide(N[k].gain,S[k]?1:0,.25);
+ for(const k of ['pad','wind','rain','arp'])glide(N[k].gain,S[k]?1:0,.25);
  glide(N.hiss.g.gain,S.t<1?S.r*.0012:S.r*.006,.6);
  if(on)glide(N.out.gain,(S.v/100)**1.6*1.3,.15);
 }
