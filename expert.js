@@ -1,5 +1,5 @@
-// The Expert panel: temporary controls for tuning every voice by ear. It changes Sound.voices and nothing else.
-// To remove it, delete this file and its line in index.html. The settings themselves live in sound.js.
+// The Expert panel: controls for tuning every voice by ear. It changes Sound.voices and nothing else.
+// index.html loads it only when its address ends in ?expert. To remove it, delete this file and its line in index.html. The settings themselves live in sound.js.
 {
 const V=Sound.voices,BASE=structuredClone(V),STORE='weather-music-expert';
 const pct=v=>Math.round(v*100)+'%',db=v=>v+' dB',times=v=>'×'+v,hz=v=>v>=20000?'Open':v+' Hz',secs=v=>v<1?+(v*1000).toPrecision(3)+' ms':v+' s';
@@ -18,7 +18,7 @@ const NAMES={
  bass:['Bass','The lowest note of each chord',pad+' Temperature and gusts still move the filter; cutoff multiplies it.'],
  chords:['Chords','The other notes of each chord',pad+' Temperature and gusts still move the filter; cutoff multiplies it.'],
  melody:['Melody bells','Paced by the wind',struck+' Wind still shortens the notes; decay multiplies their length.'],
- arp:['Arp','Needs a cloud cover value',struck+' Warmth and wind still make it louder.'],
+ arp:['Arp','Every fourth loop, or always in solo',struck+' Warmth and wind still make it louder. It needs a cloud cover value.'],
  drops:['Raindrops','Need rain, at 1° or warmer',struck],
  snow:['Snow bells','Need rain or snow below 1°',struck],
  gust:['Wind noise','Louder in strong wind','Wind still moves the pitch; this multiplies it.'],
@@ -53,7 +53,7 @@ const css=document.createElement('style');css.textContent=`
 .expert button[aria-pressed=true]{background:#f2f7f6;color:#0d2027;border-color:#f2f7f6}
 .expert p{margin:4px 0 0;max-width:70ch}
 .expert textarea{width:100%;height:140px;margin:0 0 12px;font:inherit;font-size:15px;color:inherit;background:#17343c;border:1px solid #4d6a70;border-radius:10px;padding:10px 12px}`;
-document.head.append(css);
+document.head.append(css);document.title+=': Expert';
 const dial=(k,c)=>`<div class="dial"><label for="x-${k}-${c}">${spec(k,c)[0]}</label><output id="o-${k}-${c}" for="x-${k}-${c}"></output><input type="range" id="x-${k}-${c}" data-k="${k}" data-c="${c}" min="0" max="${steps(spec(k,c))}" step="1"></div>`;
 const box=document.createElement('details');box.className='adv expert';box.id='expert';
 box.innerHTML=`<summary>Expert <small id="xCount"></small></summary>

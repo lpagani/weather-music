@@ -12,18 +12,18 @@ const MOODS=[
 // cutoff: Hz, 20000 is no filter. For bass, chords and gust it multiplies the frequency that the weather sets.
 // attack, decay, hold and release: seconds. For melody, decay multiplies the length that the wind sets. Hold and release only matter if sustain is above 0.
 const V={
- bass:{layer:'pad',level:0,dry:.8,reverb:.5,sine:1.1,triangle:.6,sawtooth:0,square:0,detune:7,cutoff:1,q:.6,attack:4.8,decay:3,sustain:1,release:4.5},
- chords:{layer:'pad',level:0,dry:.8,reverb:.5,sine:0,triangle:0,sawtooth:.32,square:0,detune:7,cutoff:1,q:.6,attack:4.8,decay:3,sustain:1,release:4.5},
+ bass:{layer:'pad',level:0,dry:.8,reverb:.5,sine:1,triangle:.6,sawtooth:.1,square:0,detune:7,cutoff:1,q:.6,attack:4.8,decay:3,sustain:1,release:4.5},
+ chords:{layer:'pad',level:0,dry:.8,reverb:.5,sine:.14,triangle:0,sawtooth:.32,square:.06,detune:7,cutoff:1,q:.6,attack:4.8,decay:3,sustain:1,release:4.5},
  melody:{layer:'wind',level:0,dry:.7,reverb:.7,sine:1,triangle:0,sawtooth:0,square:0,overtone:.35,ring:.35,cutoff:20000,q:.6,attack:.02,decay:1,sustain:0,hold:.2,release:.3},
- arp:{layer:'arp',level:0,dry:.55,reverb:.6,sine:0,triangle:.8,sawtooth:.4,square:0,cutoff:3700,q:.8,attack:.012,decay:.688,sustain:0,hold:.2,release:.3},
+ arp:{layer:'arp',level:-7,dry:.55,reverb:.6,sine:.5,triangle:0,sawtooth:.2,square:0,cutoff:3700,q:.8,attack:.012,decay:.688,sustain:0,hold:.2,release:.3},
  drops:{layer:'rain',level:0,dry:.6,reverb:.8,sine:1,triangle:0,sawtooth:0,square:0,fall:.18,cutoff:20000,q:.6,attack:.004,decay:.126,sustain:0,hold:.2,release:.3},
- snow:{layer:'rain',level:0,dry:.6,reverb:.8,sine:1,triangle:0,sawtooth:0,square:0,overtone:.35,ring:.35,cutoff:20000,q:.6,attack:.02,decay:2.18,sustain:0,hold:.2,release:.3},
+ snow:{layer:'rain',level:-7,dry:.6,reverb:.8,sine:1,triangle:0,sawtooth:0,square:0,overtone:.35,ring:.35,cutoff:20000,q:.6,attack:.02,decay:2.18,sustain:0,hold:.2,release:.3},
  gust:{layer:'wind',level:0,dry:.7,reverb:.7,cutoff:1,q:1.4},
  hiss:{layer:'rain',level:0,dry:.6,reverb:.8,cutoff:5200,q:.5}};
 const WAVES=['sine','triangle','sawtooth','square'];
 const mood=()=>MOODS.find(m=>S.t<m.max), hz=n=>146.83*2**((n+city()[6])/12);
 
-let ac,N={},on=false,timer,chord=0,group,next={c:0,p:0,d:0,a:0},step=4,events=[],stopT,played=[],climb=0,arpChord;  // played: the latest chords, {t, f: arp notes in Hz}
+let ac,N={},on=false,timer,chord=0,group,next={c:0,p:0,d:0,a:0},step=4,events=[],stopT,played=[],climb=0,arpChord;  // played: the latest chords, {t, f: arp notes in Hz, arp: whether it plays}
 const glide=(p,v,k=.4)=>p.setTargetAtTime(v,ac.currentTime,k);
 function gain(v,to){const g=ac.createGain();g.gain.value=v;if(to)g.connect(to);return g}
 function build(){
@@ -63,7 +63,7 @@ function dress(){
  }
 }
 function playChord(t){
- const m=mood(),c=m.chords[chord++%4];
+ const m=mood(),arp=chord%16>11,c=m.chords[chord++%4];  // the arp plays in every fourth loop of the four chords
  if(group)for(const k in group.parts){const p=group.parts[k],end=V[k].release;p.g.gain.cancelScheduledValues(t);p.g.gain.setTargetAtTime(0,t,end/3);p.o.forEach(({o})=>o.stop(t+Math.max(10,end*2.3)))}
  group={t,parts:{bass:{f:[hz(c[0])]},chords:{f:c.slice(1).map(hz)}}};
  // These curves approach their target, so a third of each time is the time constant: 95% of the way by the end.
@@ -74,7 +74,7 @@ function playChord(t){
  dress();
  // The arp climbs the notes of this chord over two octaves, from the 7th semitone above the key note.
  const f=[...new Set(c.map(n=>((n-7)%12+12)%12+7))].sort((a,b)=>a-b);
- played=[...played.slice(-3),{t,f:[...f,...f.map(n=>n+12)].map(hz)}];
+ played=[...played.slice(-3),{t,arp,f:[...f,...f.map(n=>n+12)].map(hz)}];
 }
 // One struck note of voice k. dec: seconds from the peak down to the sustain level.
 function strike(k,f,t,vol,dec,pan){
@@ -110,7 +110,7 @@ function tick(){
  }
  while(next.a<ahead){
   const c=played.findLast(p=>p.t<=next.a);
-  if(S.c===null||!c){next.a+=.25;continue}  // no cloud reading, no arp
+  if(S.c===null||!c||!c.arp&&Sound.solo!=='arp'){next.a+=.25;continue}  // no cloud reading, no arp. Solo plays it in every loop, for tuning
   // Pace and timbre never change. Cloud narrows the range towards the middle. Warmth and wind make the other layers fuller, so the arp gets louder.
   if(c!==arpChord){arpChord=c;climb=0}
   const n=c.f.length,span=Math.max(4,Math.round(n*mix(1,.5,S.c/100))),low=Math.round((n-span)/2),i=climb++%(2*span-2),j=low+(i<span?i:2*span-2-i);  // up to the top and back down

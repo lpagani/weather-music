@@ -5,7 +5,7 @@
 | `index.html` | the page and its styles, shared helpers, cities, state, weather and controls |
 | `sound.js` | everything you hear, as `Sound` |
 | `visualization.js` | everything drawn on the canvas, as `Visualization` |
-| `expert.js` | the temporary Expert panel, with its own styles |
+| `expert.js` | the Expert panel, with its own styles, only loaded at `?expert` |
 
 They are plain scripts, not modules, so the page also works when `index.html` is
 opened straight from a folder. The first script in `index.html` must run before
@@ -30,8 +30,10 @@ own filter, fader and reverb send. Where the weather drives a value, the setting
 multiplies it, so the weather still has its effect. A final stage leaves
 everything below 0.85 as it is and rounds off louder peaks to stay below 0.9.
 
-The Expert panel is temporary. It is for tuning `V` by ear, and is closed when
-the page loads. It keeps changed settings in the browser's `localStorage`, and
+The Expert panel is for tuning `V` by ear. `index.html` loads it only when the
+address ends in `?expert`, so both addresses share all other code and the same
+defaults. The main page neither links to it nor reads its saved settings. The
+panel is closed when the page loads. It keeps changed settings in the browser's `localStorage`, and
 "Copy settings" writes them as text. "Solo" isn't a setting and isn't kept. To
 make settings permanent, put them in `V`. To remove the panel, delete
 `expert.js` and its line in `index.html`, then `solo` in `sound.js`.
@@ -94,6 +96,10 @@ narrows the range from both ends, to about one octave under full cloud. Warm cho
 other layers fuller, so the arp gets louder with both to stay audible, up to a
 limit that keeps the peak down. `played` keeps the latest chords with their
 start times, so the arp keeps to the chord that is sounding.
+
+It plays in every fourth loop of the four chords: three loops without it, then
+one with it. A chord lasts 7 to 12 s, shorter in strong wind, so it first comes
+in after about 1.5 to 2.5 minutes. In the Expert panel, solo plays it in every loop.
 
 Without a cloud reading the arp rests and the control says "No reading". That
 happens with the snapshot, or when Open-Meteo leaves the value out. Moving the
