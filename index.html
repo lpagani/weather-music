@@ -94,7 +94,7 @@ const $=i=>document.getElementById(i), R=Math.random, mix=(a,b,k)=>a+(b-a)*k, cl
 // name, lat, lon, temperature, gust m/s, rain mm/h, key (semitones from D), label side
 // The weather here is a snapshot from the morning of 30 December 2026, used only when live weather can't be loaded.
 // Cities found by search also have an id and a region, and no snapshot.
-const CITIES=[['Helsinki',60.2,24.9,3,9,0,0,1],['Lisbon',38.7,-9.1,10,6,0,-3,-1],['Nairobi',-1.3,36.8,25,8,0,3,1],['New York',40.7,-74,3,11,.5,-4,-1],['Reykjavík',64.1,-21.9,1,9,0,-2,-1],['Rio de Janeiro',-22.9,-43.2,28,5,0,3,1],['Rome',41.9,12.5,10,3,0,0,1],['Sydney',-33.9,151.2,23,12,0,1,-1],['Tokyo',35.7,139.7,8,4,0,5,-1],['Tromsø',69.6,19,-1,4,0,2,1]];
+const CITIES=[['Bangkok',13.8,100.5,28,6,0,-1,1],['Helsinki',60.2,24.9,3,9,0,0,1],['Lisbon',38.7,-9.1,10,6,0,-3,-1],['Nairobi',-1.3,36.8,25,8,0,3,1],['New York',40.7,-74,3,11,.5,-4,-1],['Reykjavík',64.1,-21.9,1,9,0,-2,-1],['Rio de Janeiro',-22.9,-43.2,28,5,0,3,1],['Rome',41.9,12.5,10,3,0,0,1],['Sydney',-33.9,151.2,23,12,0,1,-1],['Tokyo',35.7,139.7,8,4,0,5,-1],['Tromsø',69.6,19,-1,4,0,2,1]];
 const S={city:'Helsinki',t:3,w:9,r:0,c:null,v:70,pad:true,wind:true,rain:true,arp:true,follow:true,found:[]};  // c: cloud cover in %, null without a reading; follow: the sliders track the city's weather
 const id=c=>c[8]||c[0], places=()=>[...CITIES,...S.found], city=()=>places().find(c=>id(c)===S.city)||CITIES[0];
 </script>
@@ -174,12 +174,12 @@ function pick(k){S.city=k;follow();const q=WX[k];if(!q||!q.at||Date.now()-q.trie
 function focusDot(k){([...$('dots').children].find(g=>g.dataset.k===k)||$('map')).focus()}
 $('retry').addEventListener('click',()=>{load(city());focusDot(S.city)});
 $('back').addEventListener('click',()=>{follow();show();focusDot(S.city)});
-// The map shows the ten cities and, if it fits, the chosen city from a search.
+// The map shows the eleven cities and, if it fits, the chosen city from a search.
 const at=c=>[(c[2]+130)*2,(84-c[1])*2],dots=()=>[...CITIES,...S.found.filter(c=>c===city()&&at(c)[0]>0&&at(c)[0]<580&&at(c)[1]>0&&at(c)[1]<268)];
 // A click between the dots picks the nearest one.
 $('map').addEventListener('click',e=>{const g=e.target.closest('[data-k]');if(g){pick(g.dataset.k);return}const b=$('map').getBoundingClientRect(),X=(e.clientX-b.left)/b.width*580,Y=(e.clientY-b.top)/b.height*268,d=c=>Math.hypot(at(c)[0]-X,at(c)[1]-Y);pick(id(dots().reduce((a,c)=>d(c)<d(a)?c:a)))});
 $('map').addEventListener('keydown',e=>{const g=e.target.closest('[data-k]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!e.repeat)pick(g.dataset.k)}});
-// A key from the location, so a city always sounds the same. It stays within the range of the ten cities' keys.
+// A key from the location, so a city always sounds the same. It stays within the range of the eleven cities' keys.
 const keyOf=(lat,lon)=>(((Math.round(lat*10)*31+Math.round(lon*10)*17)%10)+10)%10-4;
 let asked=0;
 $('find').addEventListener('submit',async e=>{
