@@ -13,8 +13,8 @@ browser. There is nothing to install.
 
 ## Status
 
-Prototype. It plays live weather for ten cities and for any other city you
-search for. If live weather can't be loaded, the ten cities fall back to a
+Prototype. It plays live weather for eleven cities and for any other city you
+search for. If live weather can't be loaded, the eleven cities fall back to a
 snapshot from the morning of 30 December 2026, and the page says so. What comes
 next is in [the roadmap](docs/roadmap.md).
 

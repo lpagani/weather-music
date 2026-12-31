@@ -34,6 +34,13 @@ Lisbon({cx,hz,u,top,far}){const red=mc([214,84,66],top,.2),a=W*.4,b=W*.8,d=hz-46
  x.beginPath();x.moveTo(a-W*.22,d);x.quadraticCurveTo(a-W*.05,d-14*u,a,t);x.quadraticCurveTo((a+b)/2,d+38*u,b,t);x.quadraticCurveTo(b+W*.05,d-14*u,b+W*.22,d);x.stroke();
  x.lineWidth=1;x.beginPath();for(let i=1;i<20;i++){const k=i/20,X=a+(b-a)*k,y=(1-k)**2*t+2*k*(1-k)*(d+38*u)+k*k*t;x.moveTo(X,y);x.lineTo(X,d)}x.stroke();
  x.fillRect(a-W*.22,d,b-a+W*.44,6*u);for(const q of [a,b])for(const o of [-8,4])x.fillRect(q+o*u,t,4*u,hz-t);for(const q of [a,b])for(let i=0;i<4;i++)x.fillRect(q-8*u,t+(i*32)*u,16*u,4*u)},
+Bangkok({cx,hz,u,far,top}){const wall=mc([244,232,206],top,.2),dark=mc(wall,top,.4),gold=mc([240,186,84],top,.1);
+ x.fillStyle=rgb(far);for(const [p,w,h] of [[.07,26,84],[.18,30,112],[.27,22,74],[.41,28,96],[.74,24,88],[.84,30,124],[.95,26,92]])x.fillRect(W*p-w*u/2,hz-h*u,w*u,h*u);
+ // The towers of Wat Arun: steps that get narrower, then a rounded spire with a gold tip.
+ const prang=(o,z)=>{const X=cx+o*u,s=z*u;[[38,0,14],[31,14,30],[24,30,48],[17,48,68]].forEach(([w,a,b])=>{x.fillStyle=rgb(wall);poly(X-w*s,hz-a*s,X-(w-4)*s,hz-b*s,X+(w-4)*s,hz-b*s,X+w*s,hz-a*s);x.fillStyle=rgb(dark);poly(X+w*.35*s,hz-a*s,X+w*.35*s,hz-b*s,X+(w-4)*s,hz-b*s,X+w*s,hz-a*s);x.fillStyle=rgb(gold);x.fillRect(X-(w-2)*s,hz-(b+1)*s,(w-2)*2*s,2.5*s)});
+  x.fillStyle=rgb(wall);x.beginPath();x.moveTo(X-11*s,hz-69*s);x.bezierCurveTo(X-12*s,hz-100*s,X-7*s,hz-126*s,X,hz-132*s);x.bezierCurveTo(X+7*s,hz-126*s,X+12*s,hz-100*s,X+11*s,hz-69*s);x.fill();
+  x.fillStyle=rgb(dark);for(const y of [80,91,102,113])x.fillRect(X-10*s,hz-y*s,20*s*(1-(y-80)/90),2*s);x.fillRect(X-4*s,hz-64*s,8*s,11*s);x.fillRect(X-5*s,hz-26*s,10*s,12*s);x.fillStyle=rgb(gold);x.fillRect(X-1.2*s,hz-150*s,2.4*s,20*s)};
+ for(const o of [-84,84])prang(o,.5);prang(0,1.1)},
 Rome({cx,hz,u,top}){const wall=mc([232,208,172],top,.22),dark=mc(wall,top,.55);x.fillStyle=rgb(wall);
  poly(cx-104*u,hz,cx-104*u,hz-104*u,cx+18*u,hz-108*u,cx+30*u,hz-92*u,cx+44*u,hz-88*u,cx+52*u,hz-74*u,cx+104*u,hz-72*u,cx+104*u,hz);
  x.fillStyle=rgb(dark);for(const y of [34,68])x.fillRect(cx-104*u,hz-y*u,208*u,2*u);x.fillRect(cx-104*u,hz-88*u,130*u,2*u);
