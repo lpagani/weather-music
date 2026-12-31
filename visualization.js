@@ -60,7 +60,8 @@ function skyline(hz,top,low){
  (MARK[n]||plain)({cx:W*.6,hz,u,near,stone,shade,far,top,low});
  [[.02,70,44],[.12,84,34],[.23,66,48],[.33,58,38],[.79,72,40],[.89,90,50]].forEach(([p,w,h],i)=>{if(n==='Lisbon'&&i>2||n==='Sydney'&&i<4)h*=.5;else if(flat)h*=[1.2,.8,1.35,.7,1.3,1][i];
   x.fillStyle=rgb(near);x.fillRect(W*p-w*u/2,hz-h*u,w*u,h*u+2);if(!flat){x.beginPath();x.moveTo(W*p-w*u/2-3,hz-h*u);x.lineTo(W*p-w*u*.3,hz-(h+12)*u);x.lineTo(W*p+w*u*.3,hz-(h+12)*u);x.lineTo(W*p+w*u/2+3,hz-h*u);x.fill()}
-  x.fillStyle='rgba(255,214,190,.85)';for(let a=0;a<5;a++)for(let b=0;b<2;b++)if(h>30){const X=W*p+(-w*.38+a*w*.17)*u,Y=hz-(h-8-b*15)*u;panes.push([X,Y]);if((a*3+b*5+i*7)%4<2)x.fillRect(X,Y,4*u,7*u)}});
+  x.fillStyle='rgba(255,214,190,.85)';const rows=h>30?2:n==='Sydney'?1:0;  // Sydney's low buildings on the left have room for one row
+  for(let a=0;a<5;a++)for(let b=0;b<rows;b++){const X=W*p+(-w*.38+a*w*.17)*u,Y=hz-(h-(rows>1?8:5)-b*15)*u;panes.push([X,Y]);if((a*3+b*5+i*7)%4<2)x.fillRect(X,Y,4*u,7*u)}});
  twinkle(panes,u);
 }
 // Each arp note lights three windows, dark ones too: higher notes further right, so they travel as the arp climbs and descends.
