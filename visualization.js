@@ -34,6 +34,16 @@ Lisbon({cx,hz,u,top,far}){const red=mc([214,84,66],top,.2),a=W*.4,b=W*.8,d=hz-46
  x.beginPath();x.moveTo(a-W*.22,d);x.quadraticCurveTo(a-W*.05,d-14*u,a,t);x.quadraticCurveTo((a+b)/2,d+38*u,b,t);x.quadraticCurveTo(b+W*.05,d-14*u,b+W*.22,d);x.stroke();
  x.lineWidth=1;x.beginPath();for(let i=1;i<20;i++){const k=i/20,X=a+(b-a)*k,y=(1-k)**2*t+2*k*(1-k)*(d+38*u)+k*k*t;x.moveTo(X,y);x.lineTo(X,d)}x.stroke();
  x.fillRect(a-W*.22,d,b-a+W*.44,6*u);for(const q of [a,b])for(const o of [-8,4])x.fillRect(q+o*u,t,4*u,hz-t);for(const q of [a,b])for(let i=0;i<4;i++)x.fillRect(q-8*u,t+(i*32)*u,16*u,4*u)},
+Rome({cx,hz,u,top}){const wall=mc([232,208,172],top,.22),dark=mc(wall,top,.55);x.fillStyle=rgb(wall);
+ poly(cx-104*u,hz,cx-104*u,hz-104*u,cx+18*u,hz-108*u,cx+30*u,hz-92*u,cx+44*u,hz-88*u,cx+52*u,hz-74*u,cx+104*u,hz-72*u,cx+104*u,hz);
+ x.fillStyle=rgb(dark);for(const y of [34,68])x.fillRect(cx-104*u,hz-y*u,208*u,2*u);x.fillRect(cx-104*u,hz-88*u,130*u,2*u);
+ for(let i=-6;i<7;i++){const q=i*.21,X=cx+100*Math.sin(q)*u,w=7*Math.cos(q)*u;for(let k=0;k<3;k++){if(k===2&&i>1)continue;const y=hz-(5+k*34)*u,h=(k===2?7:15)*u;x.beginPath();x.moveTo(X-w,y);x.lineTo(X-w,y-h);x.ellipse(X,y-h,w,7*u,0,Math.PI,2*Math.PI);x.lineTo(X+w,y);x.fill()}if(i<1)x.fillRect(X-1.5*u,hz-99*u,3*u,5*u)}},
+'Rio de Janeiro'({cx,hz,u,stone,near,far,top,low}){const back=mc(far,top,.3),rock=mc(near,low,.25),q=W*.45,t=hz-122*u;
+ x.fillStyle=rgb(back);x.beginPath();x.moveTo(q-W*.24,hz);x.quadraticCurveTo(q-W*.07,hz-60*u,q-9*u,t);x.lineTo(q+9*u,t);x.quadraticCurveTo(q+W*.05,hz-56*u,q+W*.26,hz);x.fill();
+ x.fillStyle=rgb(stone);x.fillRect(q-4*u,t-5*u,8*u,6*u);poly(q-3*u,t-4*u,q-2.5*u,t-30*u,q+2.5*u,t-30*u,q+3*u,t-4*u);poly(q-18*u,t-26*u,q,t-29*u,q+18*u,t-26*u,q+18*u,t-23*u,q,t-22*u,q-18*u,t-23*u);x.beginPath();x.arc(q,t-33*u,3*u,0,7);x.fill();
+ x.fillStyle=rgb(rock);x.beginPath();x.moveTo(cx-62*u,hz);x.bezierCurveTo(cx-50*u,hz-70*u,cx-36*u,hz-142*u,cx-4*u,hz-144*u);x.bezierCurveTo(cx+30*u,hz-144*u,cx+42*u,hz-62*u,cx+64*u,hz);x.fill();
+ x.beginPath();x.moveTo(cx+30*u,hz);x.bezierCurveTo(cx+58*u,hz-72*u,cx+120*u,hz-72*u,cx+160*u,hz);x.fill();
+ x.strokeStyle=rgb(stone,.8);x.lineWidth=1.2*u;x.beginPath();x.moveTo(cx+4*u,hz-143*u);x.quadraticCurveTo(cx+56*u,hz-88*u,cx+92*u,hz-54*u);x.stroke();x.fillStyle=rgb(stone);x.fillRect(cx+44*u,hz-99*u,9*u,6*u);x.fillRect(cx-6*u,hz-148*u,12*u,5*u);x.fillRect(cx+87*u,hz-57*u,11*u,5*u)},
 Nairobi({cx,hz,u,stone,shade,near}){x.fillStyle=rgb(stone);x.fillRect(cx-21*u,hz-132*u,42*u,132*u);x.fillStyle=rgb(shade);x.fillRect(cx+7*u,hz-132*u,14*u,132*u);for(let i=0;i<12;i++)x.fillRect(cx-21*u,hz-(12+i*10)*u,42*u,2.5*u);
  x.fillStyle=rgb(shade);poly(cx-29*u,hz-140*u,cx+29*u,hz-140*u,cx+21*u,hz-128*u,cx-21*u,hz-128*u);x.fillStyle=rgb(stone);poly(cx-29*u,hz-141*u,cx,hz-154*u,cx+29*u,hz-141*u);x.fillRect(cx-1*u,hz-172*u,2*u,20*u);
  x.fillStyle=rgb(shade);poly(cx+38*u,hz,cx+66*u,hz-56*u,cx+94*u,hz);
@@ -53,7 +63,7 @@ Sydney({cx,hz,u,stone,shade,near,far}){const a=W*.05,b=W*.44,m=(a+b)/2;x.strokeS
 // Cities without a landmark of their own get a hill and a row of plain buildings.
 const plain=({cx,hz,u,stone,shade,far})=>{x.fillStyle=rgb(far);x.beginPath();x.moveTo(cx-230*u,hz);x.quadraticCurveTo(cx-40*u,hz-120*u,cx+190*u,hz);x.fill();
  for(const [o,w,h] of [[-78,34,48],[-40,30,74],[-4,36,96],[36,30,62],[72,36,42]]){x.fillStyle=rgb(stone);x.fillRect(cx+(o-w/2)*u,hz-h*u,w*u,h*u);x.fillStyle=rgb(shade);x.fillRect(cx+(o+w*.2)*u,hz-h*u,w*.3*u,h*u);for(let y=h-10;y>12;y-=13)x.fillRect(cx+(o-w*.34)*u,hz-y*u,w*.4*u,3*u)}};
-const FLAT={Nairobi:1,Tokyo:1,Sydney:1,'New York':1};
+const FLAT={Nairobi:1,Tokyo:1,Sydney:1,'New York':1,'Rio de Janeiro':1};
 function skyline(hz,top,low){
  const u=Math.min(W/760,H/420),far=mc(low,top,.45),near=mc(top,[8,24,30],.55),stone=mc([240,244,240],top,.25),shade=mc(stone,top,.45),n=id(city()),flat=FLAT[n];
  x.fillStyle=rgb(far);for(let i=0;i<26;i++){const h=(14+((i*37)%23))*u;x.fillRect(i*W/25-10,hz-h-8*u,W/25+2,h+10*u)}
