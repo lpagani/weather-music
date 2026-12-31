@@ -18,9 +18,14 @@ city's weather, and `S.found` holds the cities added by search.
 
 ## Controls
 
-Play, the city, the map and the volume are always visible. The weather sliders,
+Play, the city search, the map and the volume are always visible. The weather sliders,
 the layer switches and the seasons are in "Advanced", a `details` element that
 is closed when the page loads. Closing it doesn't change what plays.
+
+A city is chosen on the map or with the search. Each dot on the map is a button
+that also works by keyboard. The title shows the city that is playing, and the
+line under the map adds the region and country of a searched city. The map shows
+the ten cities and the chosen searched city, if it lies within the map's edges.
 
 ## Voices and the Expert panel
 
@@ -53,12 +58,12 @@ so it is scaled to mm/h. `home` rounds and clamps the values to the sliders, and
 - The chosen city reloads every 15 minutes. A change can be heard if the
   sliders are tracking it.
 - Weather older than 75 minutes is no longer called live.
-- If loading fails, the eight cities use the snapshot in `CITIES`, and the page
+- If loading fails, the ten cities use the snapshot in `CITIES`, and the page
   says that it isn't live. The snapshot has no cloud cover. A searched city has no snapshot, so the sliders stay.
 
 Search uses Open-Meteo's geocoding API. `keyOf` turns a new city's coordinates
-into a key, so the same place always has the same one. Added cities last until
-the page is reloaded.
+into a key, so the same place always has the same one. A searched
+city leaves the map when another is chosen, and has to be searched again.
 
 ## Harmony (temperature)
 
