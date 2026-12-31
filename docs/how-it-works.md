@@ -126,5 +126,7 @@ happens with the snapshot, or when Open-Meteo leaves the value out. Moving the
 `draw` repaints the canvas from back to front. Melody notes make pink rings:
 left to right is stereo position, and further away is higher pitch. White rings
 are droplets at random positions. Small yellow rings are arp notes, placed like
-the melody's. `MARK` holds one landmark function per
+the melody's. Each arp note also lights three windows in the front row of
+buildings for about a second, dark windows included. Higher notes light windows
+further right. With reduced motion the windows stay steady. `MARK` holds one landmark function per
 city, and `plain` draws a neutral skyline for all others.
