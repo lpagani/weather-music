@@ -2,7 +2,7 @@
 // Uses $, R, mix, clamp, S, id and city from index.html, and Sound from sound.js.
 const Visualization=(()=>{
 const cv=$('scene'),x=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let W=0,H=0,P={t:3,w:8,r:.5},rings=[],phase=0,prev=0;
+let W=0,H=0,P={t:3,w:8,r:.5},rings=[],glows=[],phase=0,prev=0;
 const flakes=Array.from({length:220},()=>({x:R(),y:R(),z:.4+R()*.6}));
 const SKY=[[-20,[14,38,66],[126,182,204]],[3,[18,58,70],[150,184,178]],[12,[24,84,104],[226,196,160]],[30,[62,70,120],[255,148,112]]];
 const rgb=(c,a=1)=>`rgba(${c.map(Math.round)},${a})`,mc=(a,b,k)=>a.map((v,i)=>mix(v,b[i],k));
@@ -55,22 +55,33 @@ const plain=({cx,hz,u,stone,shade,far})=>{x.fillStyle=rgb(far);x.beginPath();x.m
  for(const [o,w,h] of [[-78,34,48],[-40,30,74],[-4,36,96],[36,30,62],[72,36,42]]){x.fillStyle=rgb(stone);x.fillRect(cx+(o-w/2)*u,hz-h*u,w*u,h*u);x.fillStyle=rgb(shade);x.fillRect(cx+(o+w*.2)*u,hz-h*u,w*.3*u,h*u);for(let y=h-10;y>12;y-=13)x.fillRect(cx+(o-w*.34)*u,hz-y*u,w*.4*u,3*u)}};
 const FLAT={Nairobi:1,Tokyo:1,Sydney:1,'New York':1};
 function skyline(hz,top,low){
- const u=Math.min(W/760,H/420),far=mc(low,top,.45),near=mc(top,[8,24,30],.55),stone=mc([240,244,240],top,.25),shade=mc(stone,top,.45),n=id(city()),flat=FLAT[n];
+ const panes=[],u=Math.min(W/760,H/420),far=mc(low,top,.45),near=mc(top,[8,24,30],.55),stone=mc([240,244,240],top,.25),shade=mc(stone,top,.45),n=id(city()),flat=FLAT[n];
  x.fillStyle=rgb(far);for(let i=0;i<26;i++){const h=(14+((i*37)%23))*u;x.fillRect(i*W/25-10,hz-h-8*u,W/25+2,h+10*u)}
  (MARK[n]||plain)({cx:W*.6,hz,u,near,stone,shade,far,top,low});
  [[.02,70,44],[.12,84,34],[.23,66,48],[.33,58,38],[.79,72,40],[.89,90,50]].forEach(([p,w,h],i)=>{if(n==='Lisbon'&&i>2||n==='Sydney'&&i<4)h*=.5;else if(flat)h*=[1.2,.8,1.35,.7,1.3,1][i];
   x.fillStyle=rgb(near);x.fillRect(W*p-w*u/2,hz-h*u,w*u,h*u+2);if(!flat){x.beginPath();x.moveTo(W*p-w*u/2-3,hz-h*u);x.lineTo(W*p-w*u*.3,hz-(h+12)*u);x.lineTo(W*p+w*u*.3,hz-(h+12)*u);x.lineTo(W*p+w*u/2+3,hz-h*u);x.fill()}
-  x.fillStyle='rgba(255,214,190,.85)';for(let a=0;a<5;a++)for(let b=0;b<2;b++)if((a*3+b*5+i*7)%4<2&&h>30)x.fillRect(W*p+(-w*.38+a*w*.17)*u,hz-(h-8-b*15)*u,4*u,7*u)});
+  x.fillStyle='rgba(255,214,190,.85)';const rows=h>30?2:n==='Sydney'?1:0;  // Sydney's low buildings on the left have room for one row
+  for(let a=0;a<5;a++)for(let b=0;b<rows;b++){const X=W*p+(-w*.38+a*w*.17)*u,Y=hz-(h-(rows>1?8:5)-b*15)*u;panes.push([X,Y]);if((a*3+b*5+i*7)%4<2)x.fillRect(X,Y,4*u,7*u)}});
+ twinkle(panes,u);
+}
+// Each arp note lights three windows, dark ones too: higher notes further right, so they travel as the arp climbs and descends.
+// They come on over 0.07 s and fade out in 1.1 s, softly and few at a time, because the notes are quick.
+function twinkle(panes,u){
+ const lit=new Map(),n=panes.length;
+ for(const g of glows)for(let m=0;m<3;m++){const i=Math.floor((1-g.y)*n/3*.999+m*n/3)%n,k=Math.min(1,g.a/.07)*(1-g.a/1.1)**1.5;lit.set(i,Math.max(k,lit.get(i)||0))}
+ for(const [i,k] of lit){const X=panes[i][0]+2*u,Y=panes[i][1]+3.5*u,s=17*u,h=x.createRadialGradient(X,Y,0,X,Y,s);h.addColorStop(0,`rgba(255,214,120,${k*.6})`);h.addColorStop(1,'rgba(255,214,120,0)');
+  x.fillStyle=h;x.fillRect(X-s,Y-s,s*2,s*2);x.fillStyle=`rgba(255,240,190,${k})`;x.fillRect(X-2.5*u,Y-4*u,5*u,8*u)}
 }
 function draw(ms){
  const dt=Math.min(.05,(ms-prev)/1000||0);prev=ms;
  for(const [a,b] of [['t','t'],['w','w'],['r','r']])P[a]=still?S[b]:mix(P[a],S[b],.04);
  const [top,low]=sky(P.t),hz=H*.68;let g=x.createLinearGradient(0,0,0,hz);g.addColorStop(0,rgb(top));g.addColorStop(1,rgb(low));x.fillStyle=g;x.fillRect(0,0,W,hz+2);
+ if(Sound.on)for(const e of Sound.started()){rings.push({...e,a:0});if(e.k==='arp'&&!still)glows.push({y:e.y,a:0})}
+ glows=glows.filter(g=>(g.a+=dt)<1.1);
  skyline(hz,top,low);
  g=x.createLinearGradient(0,hz,0,H);g.addColorStop(0,rgb(mc(low,top,.5)));g.addColorStop(1,rgb(mc(top,[8,26,32],.55)));x.fillStyle=g;x.fillRect(0,hz,W,H-hz);
  phase+=dt*(.4+P.w*.12);
  for(let i=0;i<9;i++){const k=i/8,y=hz+6+(H-hz)*k**1.4,amp=(1+P.w*.42*(1+.7*(Sound.on?Sound.swell(Sound.now):0)))*(.25+k*.9);x.beginPath();for(let q=0;q<=W+12;q+=12){const v=y+Math.sin(q*(.03-.014*k)+phase*(1+k)+i*2)*amp+Math.sin(q*.011-phase*.7+i)*amp*.6;q?x.lineTo(q,v):x.moveTo(q,v)}x.strokeStyle=rgb(mc(low,[255,255,255],.3),.16+k*.14);x.lineWidth=1+k*1.6;x.stroke()}
- if(Sound.on)for(const e of Sound.started())rings.push({...e,a:0});
  rings=rings.filter(r=>(r.a+=still?.05:dt/(r.k==='note'?2.6:r.k==='arp'?1.4:1.1))<1);
  for(const r of rings){const y=hz+12+(H-hz-16)*r.y,s=(r.k==='note'?70:r.k==='arp'?32:20)*(.4+r.y)*Math.sqrt(r.a);x.strokeStyle=r.k==='note'?`rgba(255,190,170,${(1-r.a)*.95})`:r.k==='arp'?`rgba(255,226,140,${(1-r.a)*.8})`:`rgba(255,255,255,${(1-r.a)*.6})`;x.lineWidth=r.k==='note'?2.5:1.2;x.beginPath();x.ellipse(r.x*W,y,s,s*.26,0,0,7);x.stroke();
   if(r.k==='note'&&r.a<.4){x.fillStyle=`rgba(255,226,214,${1-r.a*2.5})`;x.beginPath();x.ellipse(r.x*W,y,7,3,0,0,7);x.fill()}}
