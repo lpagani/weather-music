@@ -2,11 +2,16 @@
 // Uses R, mix, clamp, S and city from index.html. It never touches the page itself.
 const Sound=(()=>{
 // Semitones from the city's key note (Helsinki: D3). Every mood shares it, so changes glide.
+// chords: the bass note first. bells: for each chord, the notes that melody and raindrops choose from. None is a semitone above a note of its chord, unless the chord has it too.
 const MOODS=[
- {max:-8,name:'Frozen and bare',scale:[0,3,7,10],chords:[[-12,-5,0,7],[-16,-4,3,7],[-12,-5,2,7],[-7,0,5,8]]},
- {max:6,name:'Cool and wistful',scale:[0,2,3,7,9,10],chords:[[-12,3,7,10,14],[-7,-3,0,2],[-9,7,10,14],[-14,-2,2,7]]},
- {max:16,name:'Mild and open',scale:[0,2,4,7,9],chords:[[-12,0,4,9,14],[-15,-3,0,4,7],[-7,-3,2,7],[-17,-5,0,2,7]]},
- {max:99,name:'Warm and luminous',scale:[0,2,4,6,7,9,11],chords:[[-12,4,7,11,14],[-12,2,6,9,14],[-15,0,4,7,11],[-8,7,11,14]]}];
+ {max:-8,name:'Frozen and bare',chords:[[-12,-5,0,7],[-16,-4,3,7],[-12,-4,0,5],[-7,-2,3,8]],
+  bells:[[0,3,7,10],[0,3,7,10],[0,3,5,8],[0,3,5,10]]},
+ {max:6,name:'Cool and wistful',chords:[[-9,3,7,10,14],[-7,-3,0,9],[-9,2,7,10],[-14,-2,2,7]],
+  bells:[[0,2,3,7,9,10],[0,2,3,5,7,9],[0,2,3,7,9,10],[0,2,5,7,9,10]]},
+ {max:16,name:'Mild and open',chords:[[-12,0,4,7,14],[-15,-3,0,4,7],[-12,-3,5,9],[-17,-5,0,2,7]],
+  bells:[[0,2,4,7,9],[0,2,4,7,9],[0,2,5,7,9],[0,2,4,7,9]]},
+ {max:99,name:'Warm and luminous',chords:[[-12,4,7,11,14],[-12,2,6,9,11],[-15,0,4,7,11],[-10,2,6,9,14]],
+  bells:[[0,2,4,6,7,9,11],[2,4,6,9,11],[0,2,4,6,7,9,11],[2,4,6,9,11]]}];
 // The settings of every voice. These are the page's sound; the Expert panel changes them while it runs.
 // level: dB, -40 is off. dry, reverb and the four waveforms: gains. detune: cents. q: resonance (dB, but a plain Q for the wind's band-pass).
 // cutoff: Hz, 20000 is no filter. For bass, chords and gust it multiplies the frequency that the weather sets.
@@ -23,7 +28,7 @@ const V={
 const WAVES=['sine','triangle','sawtooth','square'];
 const mood=()=>MOODS.find(m=>S.t<m.max), hz=n=>146.83*2**((n+city()[6])/12);
 
-let ac,N={},on=false,timer,chord=0,group,next={c:0,p:0,d:0,a:0},step=4,events=[],stopT,played=[],climb=0,arpChord;  // played: the latest chords, {t, f: arp notes in Hz, arp: whether it plays}
+let ac,N={},on=false,timer,chord=0,group,next={c:0,p:0,d:0,a:0},step=4,events=[],stopT,played=[],climb=0,arpChord,size;  // played: the latest chords, {t, f: arp notes in Hz, bells: one octave of bell notes in Hz, arp: whether the arp plays}; size: bell notes per octave at the last melody note
 const glide=(p,v,k=.4)=>p.setTargetAtTime(v,ac.currentTime,k);
 function gain(v,to){const g=ac.createGain();g.gain.value=v;if(to)g.connect(to);return g}
 function build(){
@@ -63,7 +68,7 @@ function dress(){
  }
 }
 function playChord(t){
- const m=mood(),arp=chord%16>11,c=m.chords[chord++%4];  // the arp plays in every fourth loop of the four chords
+ const m=mood(),arp=chord%16>11,i=chord++%4,c=m.chords[i];  // the arp plays in every fourth loop of the four chords
  if(group)for(const k in group.parts){const p=group.parts[k],end=V[k].release;p.g.gain.cancelScheduledValues(t);p.g.gain.setTargetAtTime(0,t,end/3);p.o.forEach(({o})=>o.stop(t+Math.max(10,end*2.3)))}
  group={t,parts:{bass:{f:[hz(c[0])]},chords:{f:c.slice(1).map(hz)}}};
  // These curves approach their target, so a third of each time is the time constant: 95% of the way by the end.
@@ -74,7 +79,7 @@ function playChord(t){
  dress();
  // The arp climbs the notes of this chord over two octaves, from the 7th semitone above the key note.
  const f=[...new Set(c.map(n=>((n-7)%12+12)%12+7))].sort((a,b)=>a-b);
- played=[...played.slice(-3),{t,arp,f:[...f,...f.map(n=>n+12)].map(hz)}];
+ played=[...played.slice(-3),{t,arp,bells:m.bells[i].map(hz),f:[...f,...f.map(n=>n+12)].map(hz)}];
 }
 // One struck note of voice k. dec: seconds from the peak down to the sustain level.
 function strike(k,f,t,vol,dec,pan){
@@ -85,7 +90,8 @@ function strike(k,f,t,vol,dec,pan){
  for(const w of WAVES)if(v[w]){const o=voice(w,f,gain(v[w],g),t,end+.1);if(v.fall)o.frequency.exponentialRampToValueAtTime(f*(1-v.fall),top+dec)}
  if(v.overtone){const h=gain(0,g);h.gain.setValueAtTime(v.overtone,t);h.gain.exponentialRampToValueAtTime(.001,t+v.ring);voice('sine',f*3,h,t,t+v.ring+.05)}
 }
-const note=i=>{const s=mood().scale,l=s.length;return s[((i%l)+l)%l]+12*Math.floor(i/l)};
+// The chord that sounds at time t, and the i-th bell note above the key note that fits it, in Hz.
+const chordAt=t=>played.findLast(p=>p.t<=t), bell=(c,i)=>c.bells[i%c.bells.length]*2**Math.floor(i/c.bells.length);
 // The wind swells and fades between -1 and 1. Two slow waves keep it irregular.
 const swell=t=>Math.sin(t*.37)*Math.sin(t*.13+1);
 function tick(){
@@ -93,23 +99,24 @@ function tick(){
  for(const k in next)if(next[k]<now)next[k]=now+.05;
  while(next.c<ahead){playChord(next.c);next.c+=mix(12,7,S.w/25)}
  while(next.p<ahead){
-  const l=mood().scale.length,k=S.gust?swell(next.p)*Math.min(1,S.w/9):0;  // k: how hard this gust pushes the melody
+  const c=chordAt(next.p),l=c.bells.length,k=S.gust?swell(next.p)*Math.min(1,S.w/9):0;  // k: how hard this gust pushes the melody
+  if(size&&size!==l)step=Math.round(step*l/size);size=l;                    // stay at about the same pitch when the number of notes changes
   const pull=S.gust?(l+k*l-step)*.28:0;                                     // up the scale in a gust, back down after it
   step=clamp(Math.round(step+(R()-.5)*mix(3,6,S.w/25)+pull),0,l*2);
   const pan=(R()*2-1)*mix(.2,.9,S.w/25),vol=mix(.13,.075,S.w/25)*(.6+R()*.5)*(1+k*.4);
-  strike('melody',hz(note(step)+12),next.p,vol,(mix(3.6,1.4,S.w/25)-.02)*V.melody.decay,pan);
+  strike('melody',bell(c,step)*2,next.p,vol,(mix(3.6,1.4,S.w/25)-.02)*V.melody.decay,pan);
   if(S.wind)events.push({t:next.p,k:'note',x:.5+pan*.48,y:1-step/(l*2)});
   const base=mix(2.6,.24,(S.w/25)**.6);next.p+=base/2**(k*1.4)*(R()<.22?2:R()<.2?.5:1);
  }
  while(next.d<ahead){
   if(!S.r){next.d+=.25;continue}
-  const snow=S.t<1,k=snow?'snow':'drops',pan=R()*1.8-.9,l=mood().scale.length;
-  strike(k,hz(note(Math.floor(R()*l*2))+(snow?36:24)),next.d,snow?.03:.05+R()*.05,V[k].decay,pan);
+  const snow=S.t<1,k=snow?'snow':'drops',pan=R()*1.8-.9,c=chordAt(next.d);
+  strike(k,bell(c,Math.floor(R()*c.bells.length*2))*(snow?8:4),next.d,snow?.03:.05+R()*.05,V[k].decay,pan);
   if(S.rain)events.push({t:next.d,k:'drop',x:R(),y:R()});
   next.d+=-Math.log(1-R())/(snow?.5+S.r*.5:.8+S.r*1.9);
  }
  while(next.a<ahead){
-  const c=played.findLast(p=>p.t<=next.a);
+  const c=chordAt(next.a);
   if(S.c===null||!c||!c.arp&&Sound.solo!=='arp'){next.a+=.25;continue}  // no cloud reading, no arp. Solo plays it in every loop, for tuning
   // Pace and timbre never change. Cloud narrows the range towards the middle. Warmth and wind make the other layers fuller, so the arp gets louder.
   if(c!==arpChord){arpChord=c;climb=0}

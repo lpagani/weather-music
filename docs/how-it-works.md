@@ -62,23 +62,29 @@ the page is reloaded.
 
 ## Harmony (temperature)
 
-`MOODS` holds four moods, each with a scale and a loop of four chords, written
-as semitones from the city's key note.
+`MOODS` holds four moods, each with a loop of four chords, written as semitones
+from the city's key note. The names below are for the key of C.
 
-| Temperature | Mood | Scale |
+| Temperature | Mood | Chords |
 |---|---|---|
-| Below -8 | Frozen and bare | minor 7th arpeggio |
-| -8 to 5 | Cool and wistful | Dorian, without its 4th |
-| 6 to 15 | Mild and open | major pentatonic |
-| 16 and up | Warm and luminous | Lydian |
+| Below -8 | Frozen and bare | C5, A♭maj7, Fm/C, Fm11 |
+| -8 to 5 | Cool and wistful | E♭maj7, F, E♭maj7, B♭6 |
+| 6 to 15 | Mild and open | Cadd9, Am7, F/C, Gsus4 |
+| 16 and up | Warm and luminous | Cmaj9, D6/C, Am9, D |
+
+`bells` holds the notes that fit each chord. The melody, the raindrops and the
+snow bells choose from them, so they change notes together with the chord. A
+bell note is never a semitone above a note of its chord, unless the chord has
+that note too.
 
 Temperature also opens a low-pass filter, so warmer is brighter. Changing mood
 or key brings the next chord forward to about 0.3 s from now.
 
 ## Melody (wind)
 
-A random walk over two octaves of the scale. Wind sets the largest step, the gap
-between notes, their length and their stereo width. `swell(t)` is a slow gust
+A random walk over two octaves of the bell notes of the chord that is playing.
+Wind sets the largest step, the gap between notes, their length and their stereo
+width. `swell(t)` is a slow gust
 from -1 to 1. When "Gusts play the melody" is on, a gust shortens the gaps,
 pulls the walk upwards and raises the volume. A lull does the opposite.
 
