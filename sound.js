@@ -2,15 +2,16 @@
 // Uses R, mix, clamp, S and city from index.html. It never touches the page itself.
 const Sound=(()=>{
 // Semitones from the city's key note (Helsinki: D3). Every mood shares it, so changes glide.
-// chords: the bass note first. bells: for each chord, the notes that melody and raindrops choose from. None is a semitone above a note of its chord, unless the chord has it too.
+// chords: the bass note first. The third chord has no 3rd: third gives its place in that chord's bells, below the temperature `major` as it stands there (minor), from there on a semitone higher.
+// bells: for each chord, the notes that melody and raindrops choose from. None is a semitone above a note of its chord, unless the chord has it too, or it is the 3rd.
 const MOODS=[
- {max:-8,name:'Frozen and bare',chords:[[-12,-5,0,7],[-16,-4,3,7],[-12,-4,0,5],[-7,-2,3,8]],
+ {max:-8,major:-14,third:3,name:'Frozen and bare',chords:[[-12,-5,0,7],[-16,-4,3,7],[-12,-7,0,5],[-7,-2,3,8]],
   bells:[[0,3,7,10],[0,3,7,10],[0,3,5,8],[0,3,5,10]]},
- {max:6,name:'Cool and wistful',chords:[[-9,3,7,10,14],[-12,-3,0,5,9],[-12,-5,7,10],[-14,-2,2,7]],
+ {max:6,major:-1,third:2,name:'Cool and wistful',chords:[[-9,3,7,10,14],[-12,-3,0,5,9],[-12,-5,7,10],[-14,-2,2,7]],
   bells:[[0,2,3,7,9,10],[0,2,3,5,7,9],[0,2,3,7,9,10],[0,2,5,7,9,10]]},
- {max:16,name:'Mild and open',chords:[[-12,0,4,7,14],[-15,-3,0,4,7],[-12,-3,5,9],[-17,-5,0,2,7]],
-  bells:[[0,2,4,7,9],[0,2,4,7,9],[0,2,5,7,9],[0,2,4,7,9]]},
- {max:99,name:'Warm and luminous',chords:[[-12,4,7,11,14],[-12,2,6,9,11],[-15,0,4,7,11],[-10,2,6,9,14]],
+ {max:16,major:11,third:4,name:'Mild and open',chords:[[-12,0,4,7,14],[-15,-3,0,4,7],[-12,-7,5,12],[-17,-5,0,2,7]],
+  bells:[[0,2,4,7,9],[0,2,4,7,9],[0,2,5,7,8],[0,2,4,7,9]]},
+ {max:99,major:23,third:0,name:'Warm and luminous',chords:[[-12,4,7,11,14],[-12,2,6,9,11],[-15,-3,4,7,11],[-10,2,6,9,14]],
   bells:[[0,2,4,6,7,9,11],[2,4,6,9,11],[0,2,4,6,7,9,11],[2,4,6,9,11]]}];
 // The settings of every voice. These are the page's sound; the Expert panel changes them while it runs.
 // level: dB, -40 is off. dry, reverb and the four waveforms: gains. detune: cents. q: resonance (dB, but a plain Q for the wind's band-pass).
@@ -68,7 +69,7 @@ function dress(){
  }
 }
 function playChord(t){
- const m=mood(),arp=chord%16>11,i=chord++%4,c=m.chords[i];  // the arp plays in every fourth loop of the four chords
+ const m=mood(),arp=chord%16>11,i=chord++%4,c=m.chords[i],third=i===2?m.third:null,bells=m.bells[i].map((n,j)=>n+(j===third&&S.t>=m.major?1:0));  // the arp plays in every fourth loop of the four chords
  if(group)for(const k in group.parts){const p=group.parts[k],end=V[k].release;p.g.gain.cancelScheduledValues(t);p.g.gain.setTargetAtTime(0,t,end/3);p.o.forEach(({o})=>o.stop(t+Math.max(10,end*2.3)))}
  group={t,parts:{bass:{f:[hz(c[0])]},chords:{f:c.slice(1).map(hz)}}};
  // These curves approach their target, so a third of each time is the time constant: 95% of the way by the end.
@@ -78,8 +79,8 @@ function playChord(t){
  }
  dress();
  // The arp climbs the notes of this chord over two octaves, from the 7th semitone above the key note.
- const f=[...new Set(c.map(n=>((n-7)%12+12)%12+7))].sort((a,b)=>a-b);
- played=[...played.slice(-3),{t,arp,bells:m.bells[i].map(hz),f:[...f,...f.map(n=>n+12)].map(hz)}];
+ const f=[...new Set([...c,...third===null?[]:[bells[third]]].map(n=>((n-7)%12+12)%12+7))].sort((a,b)=>a-b);
+ played=[...played.slice(-3),{t,arp,third,bells:bells.map(hz),f:[...f,...f.map(n=>n+12)].map(hz)}];
 }
 // One struck note of voice k. dec: seconds from the peak down to the sustain level.
 function strike(k,f,t,vol,dec,pan){
@@ -97,12 +98,15 @@ const swell=t=>Math.sin(t*.37)*Math.sin(t*.13+1);
 function tick(){
  const now=ac.currentTime,ahead=now+(document.hidden?2:.25);
  for(const k in next)if(next[k]<now)next[k]=now+.05;
- while(next.c<ahead){playChord(next.c);next.c+=mix(12,7,S.w/25)}
+ while(next.c<ahead){playChord(next.c);next.c+=mix(12,7,S.w/25);played.at(-1).end=next.c}
  while(next.p<ahead){
   const c=chordAt(next.p),l=c.bells.length,k=S.gust?swell(next.p)*Math.min(1,S.w/9):0;  // k: how hard this gust pushes the melody
   if(size&&size!==l)step=Math.round(step*l/size);size=l;                    // stay at about the same pitch when the number of notes changes
   const pull=S.gust?(l+k*l-step)*.28:0;                                     // up the scale in a gust, back down after it
   step=clamp(Math.round(step+(R()-.5)*mix(3,6,S.w/25)+pull),0,l*2);
+  // The walk may miss the 3rd, so the first note from 1 s into the chord moves to the nearest one.
+  if(c.third!==null&&!c.told&&next.p>=c.t+1){step=c.third+l*clamp(Math.round((step-c.third)/l),0,1);c.told=true}
+  else if(c.third!==null&&next.p>c.end-1.5&&step%l===c.third)step+=step?-1:1;  // a late 3rd would ring into the next chord, where it can clash
   const pan=(R()*2-1)*mix(.2,.9,S.w/25),vol=mix(.13,.075,S.w/25)*(.6+R()*.5)*(1+k*.4);
   strike('melody',bell(c,step)*2,next.p,vol,(mix(3.6,1.4,S.w/25)-.02)*V.melody.decay,pan);
   if(S.wind)events.push({t:next.p,k:'note',x:.5+pan*.48,y:1-step/(l*2)});
