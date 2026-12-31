@@ -65,17 +65,23 @@ the page is reloaded.
 `MOODS` holds four moods, each with a loop of four chords, written as semitones
 from the city's key note. The names below are for the key of C.
 
-| Temperature | Mood | Chords |
-|---|---|---|
-| Below -8 | Frozen and bare | C5, A♭maj7, Fm/C, Fm11 |
-| -8 to 5 | Cool and wistful | E♭maj7, F/C, C7 without its 3rd, B♭6 |
-| 6 to 15 | Mild and open | Cadd9, Am7, F/C, Gsus4 |
-| 16 and up | Warm and luminous | Cmaj9, D6/C, Am9, D |
+| Temperature | Mood | Chords | 3rd of the third chord |
+|---|---|---|---|
+| Below -8 | Frozen and bare | C5, A♭maj7, F5/C, Fm11 | A♭, from -14 A |
+| -8 to 5 | Cool and wistful | E♭maj7, F/C, C7 without its 3rd, B♭6 | E♭, from -1 E |
+| 6 to 15 | Mild and open | Cadd9, Am7, F5/C, Gsus4 | A♭, from 11 A |
+| 16 and up | Warm and luminous | Cmaj9, D6/C, A7sus2, D | C, from 23 C♯ |
+
+The third chord never has a 3rd. The melody and the arp supply it: minor in the
+colder half of the mood's range, major from the temperature `major`. The melody
+plays it at least once in each third chord. In the chord's last 1.5 s it avoids
+the 3rd, which would ring into the next chord. A new 3rd is first heard the next
+time the third chord starts.
 
 `bells` holds the notes that fit each chord. The melody, the raindrops and the
 snow bells choose from them, so they change notes together with the chord. A
 bell note is never a semitone above a note of its chord, unless the chord has
-that note too.
+that note too or it is the 3rd.
 
 Temperature also opens a low-pass filter, so warmer is brighter. Changing mood
 or key brings the next chord forward to about 0.3 s from now.
