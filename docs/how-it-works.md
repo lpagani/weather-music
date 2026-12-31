@@ -90,9 +90,8 @@ or key brings the next chord forward to about 0.3 s from now.
 
 A random walk over two octaves of the bell notes of the chord that is playing.
 Wind sets the largest step, the gap between notes, their length and their stereo
-width. `swell(t)` is a slow gust
-from -1 to 1. When "Gusts play the melody" is on, a gust shortens the gaps,
-pulls the walk upwards and raises the volume. A lull does the opposite.
+width. `swell(t)` is a slow gust from -1 to 1. A gust shortens the gaps, pulls
+the walk upwards and raises the volume. A lull does the opposite.
 
 ## Rain
 
