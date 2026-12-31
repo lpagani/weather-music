@@ -68,7 +68,7 @@ from the city's key note. The names below are for the key of C.
 | Temperature | Mood | Chords |
 |---|---|---|
 | Below -8 | Frozen and bare | C5, A♭maj7, Fm/C, Fm11 |
-| -8 to 5 | Cool and wistful | E♭maj7, F, E♭maj7, B♭6 |
+| -8 to 5 | Cool and wistful | E♭maj7, F/C, C7 without its 3rd, B♭6 |
 | 6 to 15 | Mild and open | Cadd9, Am7, F/C, Gsus4 |
 | 16 and up | Warm and luminous | Cmaj9, D6/C, Am9, D |
 
