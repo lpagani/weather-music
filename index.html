@@ -81,7 +81,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:#ff9d84;cursor:po
 <div class="pre" id="presets"></div>
 <div class="dials">
 <div><b id="tOut"></b><label class="on"><input type="checkbox" id="padOn" checked>Temperature</label><input type="range" id="temp" min="-20" max="30" step="1" aria-label="Temperature in Celsius"><small>Sets the harmony: cold is bare, warm is bright</small></div>
-<div><b id="wOut"></b><label class="on"><input type="checkbox" id="windOn" checked>Wind</label><input type="range" id="wind" min="0" max="25" step="1" aria-label="Wind in metres per second"><small>Sets the melody's pace and the gusts</small><label class="on"><input type="checkbox" id="gustOn" checked>Gusts play the melody</label></div>
+<div><b id="wOut"></b><label class="on"><input type="checkbox" id="windOn" checked>Wind</label><input type="range" id="wind" min="0" max="25" step="1" aria-label="Wind in metres per second"><small>Sets the melody's pace and the gusts</small></div>
 <div><b id="rOut"></b><label class="on"><input type="checkbox" id="rainOn" checked>Rain</label><input type="range" id="rain" min="0" max="8" step="0.5" aria-label="Rain in millimetres per hour"><small>Adds droplets, or snow bells below 1°</small></div>
 <div><b id="cOut"></b><label class="on"><input type="checkbox" id="arpOn" checked>Cloud cover</label><input type="range" id="cloud" min="0" max="100" step="5" aria-label="Cloud cover in percent"><small>Sets the arp's range: two octaves in clear sky, about one under full cloud. It plays in every fourth round of the chords</small></div>
 </div></details>
@@ -96,7 +96,7 @@ const $=i=>document.getElementById(i), R=Math.random, mix=(a,b,k)=>a+(b-a)*k, cl
 // The weather here is a snapshot from the morning of 30 December 2026, used only when live weather can't be loaded.
 // Cities found by search also have an id and a region, and no snapshot.
 const CITIES=[['Helsinki',60.2,24.9,3,9,0,0,1],['Lisbon',38.7,-9.1,10,6,0,-3,-1],['Nairobi',-1.3,36.8,25,8,0,3,1],['New York',40.7,-74,3,11,.5,-4,-1],['Reykjavík',64.1,-21.9,1,9,0,-2,-1],['Sydney',-33.9,151.2,23,12,0,1,-1],['Tokyo',35.7,139.7,8,4,0,5,-1],['Tromsø',69.6,19,-1,4,0,2,1]];
-const S={city:'Helsinki',t:3,w:9,r:0,c:null,v:70,pad:true,wind:true,rain:true,arp:true,gust:true,follow:true,found:[]};  // c: cloud cover in %, null without a reading; follow: the sliders track the city's weather
+const S={city:'Helsinki',t:3,w:9,r:0,c:null,v:70,pad:true,wind:true,rain:true,arp:true,follow:true,found:[]};  // c: cloud cover in %, null without a reading; follow: the sliders track the city's weather
 const id=c=>c[8]||c[0], places=()=>[...CITIES,...S.found], city=()=>places().find(c=>id(c)===S.city)||CITIES[0];
 </script>
 <script src="sound.js"></script>
@@ -149,7 +149,7 @@ const PRE=[['Live weather',0,0,0],['January freeze',-18,2,0,0],['First snow',-1,
 let last,lastKey;
 function show(){
  $('temp').value=S.t;$('wind').value=S.w;$('rain').value=S.r;$('cloud').value=S.c??50;$('vol').value=S.v;
- $('padOn').checked=S.pad;$('windOn').checked=S.wind;$('rainOn').checked=S.rain;$('gustOn').checked=S.gust;$('arpOn').checked=S.arp;
+ $('padOn').checked=S.pad;$('windOn').checked=S.wind;$('rainOn').checked=S.rain;$('arpOn').checked=S.arp;
  $('tOut').textContent=String(S.t).replace('-','−')+'°';$('wOut').textContent=S.w+' m/s';$('rOut').textContent=S.r?S.r+' mm/h':'Dry';$('cOut').textContent=S.c===null?'No reading':S.c+'%';$('cloud').setAttribute('aria-valuetext',$('cOut').textContent);$('vOut').textContent=S.v+'%';
  const m=Sound.mood(),c=city(),h=home(c),q=WX[id(c)]||{};PRE[0]=h||['Live weather'];
  $('city').value=id(c);$('head').textContent=c[0]+' weather music';
@@ -166,7 +166,7 @@ function show(){
  Sound.apply();
 }
 for(const [id,k] of [['temp','t'],['wind','w'],['rain','r'],['cloud','c'],['vol','v']])$(id).addEventListener('input',e=>{S[k]=+e.target.value;if(k!=='v')S.follow=false;show()});
-for(const [id,k] of [['padOn','pad'],['windOn','wind'],['rainOn','rain'],['gustOn','gust'],['arpOn','arp']])$(id).addEventListener('change',e=>{S[k]=e.target.checked;show()});
+for(const [id,k] of [['padOn','pad'],['windOn','wind'],['rainOn','rain'],['arpOn','arp']])$(id).addEventListener('change',e=>{S[k]=e.target.checked;show()});
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[b.dataset.i];if(p===PRE[0])follow();else{S.follow=false;[,S.t,S.w,S.r,S.c]=p}show();$(b.id).focus()});
 function pick(k){S.city=k;follow();const q=WX[k];if(!q||!q.at||Date.now()-q.tried>=REFRESH)load(city());else show()}
 function list(){$('city').innerHTML=places().map(c=>`<option value="${esc(id(c))}">${esc(c[0]+(c[9]?', '+c[9]:''))}</option>`).join('')}

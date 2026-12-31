@@ -100,9 +100,9 @@ function tick(){
  for(const k in next)if(next[k]<now)next[k]=now+.05;
  while(next.c<ahead){playChord(next.c);next.c+=mix(12,7,S.w/25);played.at(-1).end=next.c}
  while(next.p<ahead){
-  const c=chordAt(next.p),l=c.bells.length,k=S.gust?swell(next.p)*Math.min(1,S.w/9):0;  // k: how hard this gust pushes the melody
+  const c=chordAt(next.p),l=c.bells.length,k=swell(next.p)*Math.min(1,S.w/9);  // k: how hard this gust pushes the melody
   if(size&&size!==l)step=Math.round(step*l/size);size=l;                    // stay at about the same pitch when the number of notes changes
-  const pull=S.gust?(l+k*l-step)*.28:0;                                     // up the scale in a gust, back down after it
+  const pull=(l+k*l-step)*.28;                                             // up the scale in a gust, back down after it
   step=clamp(Math.round(step+(R()-.5)*mix(3,6,S.w/25)+pull),0,l*2);
   // The walk may miss the 3rd, so the first note from 1 s into the chord moves to the nearest one.
   if(c.third!==null&&!c.told&&next.p>=c.t+1){step=c.third+l*clamp(Math.round((step-c.third)/l),0,1);c.told=true}
